@@ -30,5 +30,3 @@ models/*
 *.env
 
 calibrations.tmp
-.claude/
-CLAUDE.md
