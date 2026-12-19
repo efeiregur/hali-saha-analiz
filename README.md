@@ -2,24 +2,9 @@
 
 Tek kameradan çekilmiş bir videoda oyuncuları ve topu izler. Sabit kamera için saha sınırını tanımladığında oyuncuların ayak noktalarını 2D haritaya taşır. Çıktıda maç videosu, ısı haritası, takip tablosu ve top kayıtları birlikte yer alır.
 
-## Windows'ta çalıştırma
+## Kurulum (Windows)
 
-**Hazır videoyu izlemek için** Windows Dosya Gezgini ile masaüstündeki AIproje klasörüne gir ve **IZLE.html** dosyasına çift tıkla. Video ve raporlar için terminal açman gerekmez.
-
-Bu bilgisayarda sanal ortam, model ve videolar hazır. **Baslat.cmd** dosyasına çift tıkla. Terminal açık kaldığı sürece yerel kontrol paneli çalışır. Tarayıcı açılmazsa terminalde görünen adresi kullan. İşin bitince terminalde Ctrl+C ile kapat.
-
-1. Listeden 23911040 kodlu Saha 2 klibini, PitchVision V4 modelini, 1280 giriş boyutunu ve **7'ye 7 · Kaleciler 1** seçeneğini kullan.
-2. Önizlemedeki yeşil saha sınırını kontrol et. Uzun kayıtlarda önce ilk 5 saniyeyi dene.
-3. **Analizi başlat** düğmesine bas. İşlem bitince **Son raporu aç** veya **Videoyu izle** bağlantısına tıkla. Aynı sekmede açılır. Paneli açık tut ve geri dönmek için tarayıcının geri düğmesini kullan.
-4. Rapor tablosunda takip numarasını seç. Video o numaranın ilk göründüğü ana gider. Aynı oyuncunun gözlenen konumları ısı haritasında gösterilir.
-
-**Tespit modeli** listesinden `models/best.pt` veya `models/PitchVision_V4.pt` dosyasını seçebilirsin. Listede yalnızca kurulu modeller görünür. V4 seçildiğinde model girişi 1280 olur. İki modeli karşılaştırırken aynı videoyu, süreyi ve çözünürlüğü seç. Topun işaretlendiği kare sayısı tek başına doğruluğu göstermez.
-
-Hazır raporlar için output_videos/raporlar.html dosyasını doğrudan açabilirsin. Yeni analizler için panelde **Maç raporları** düğmesi listeyi yeniler. Panel yalnızca bu bilgisayarda çalışır. Videolar bir dış servise yüklenmez.
-
-## Yeni bilgisayarda kurulum
-
-Python 3.11 ve üstü gerekir. Windows üzerinde Python 3.13 ile test edildi.
+Python 3.11 veya üstü gerekir. Windows'ta Python 3.13 ile test edildi. PowerShell'de projeyi kurmak istediğin klasöre geç ve şunları çalıştır:
 
 ```powershell
 git clone https://github.com/efeiregur/hali-saha-analiz.git
@@ -28,11 +13,29 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Model, veri setleri, maç videoları ve analiz çıktıları Git kapsamı dışında. Projedeki özel YOLO ağırlıklarını models/best.pt yoluna, videoları input_videos klasörüne koy. Modelin sınıfları player ve ball olarak adlandırılmalı. Sınıf sırası değişebilir. Eski modeldeki goalkeeper oyuncuya dahil edilir, referee ayrı tutulur ve takibe katılmaz.
+Model ağırlıkları, maç videoları, veri setleri ve analiz çıktıları boyutları nedeniyle repoda yok. Bunları proje sahibinin paylaştığı Drive klasöründen indir:
+
+1. Model dosyasını (`best.pt` veya `PitchVision_V4.pt`) `models/` klasörüne koy.
+2. Analiz etmek istediğin MP4 videoları `input_videos/` klasörüne koy.
+
+Kendi modelini kullanacaksan sınıflar `player` ve `ball` olarak adlandırılmalı. Sınıf sırası önemli değil. Eski modellerdeki `goalkeeper` oyuncu sayılır, `referee` ayrı tutulur ve takibe katılmaz.
+
+## Çalıştırma
+
+**Baslat.cmd** dosyasına çift tıkla. Yerel kontrol paneli tarayıcıda açılır ve terminal penceresi açık kaldığı sürece çalışır. Tarayıcı açılmazsa terminalde görünen adresi kopyalayıp tarayıcıya yapıştır. İşin bitince terminalde Ctrl+C ile kapat.
+
+1. Listeden videoyu ve tespit modelini seç. PitchVision V4 seçilirse model girişi 1280 olur. Videonun kamera profili varsa saha sınırı yeşil çizgiyle gösterilir. Profili yoksa **Sahayı elle işaretle** ile tanımla (bkz. Kamera kalibrasyonu).
+2. Uzun kayıtlarda önce ilk 5 saniyeyi dene.
+3. **Analizi başlat** düğmesine bas. İşlem bitince **Son raporu aç** veya **Videoyu izle** bağlantısına tıkla.
+4. Rapor tablosunda bir oyuncu numarası seçince video o oyuncunun ilk göründüğü ana gider ve konumları ısı haritasında gösterilir.
+
+İki modeli karşılaştırırken aynı videoyu, süreyi ve çözünürlüğü seç. Topun işaretlendiği kare sayısı tek başına doğruluğu göstermez.
+
+Önceki analizler `output_videos/` klasöründe tutulur. Hepsinin listesi için paneldeki **Maç raporları** düğmesini kullan ya da `output_videos/raporlar.html` dosyasını aç. Panel yalnızca kendi bilgisayarında çalışır ve videolar hiçbir dış servise yüklenmez.
 
 ## Komut satırı
 
-Proje kökünde PowerShell ile çalıştır. Varsayılan komut önce 23911040 kodunu arar. Bulamazsa klasördeki en küçük MP4 dosyasını seçer.
+Proje kökünde PowerShell ile çalıştır. `-i` ile video dosyasını veya dosya adının sonundaki kodu ver. Aşağıdaki kodlar örnektir. `--list` kendi videolarının kodlarını gösterir. Video verilmezse örnek klip (kodu 23911040) klasördeyse o, yoksa en küçük MP4 seçilir.
 
 ```powershell
 .\.venv\Scripts\python.exe main.py --list
@@ -109,13 +112,9 @@ En çok oyuncunun net biçimde ayrıldığı kareden başlayarak ileri ve geri e
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest -v
-.\.venv\Scripts\python.exe yolo_inference.py --input 23911040 --frame 360
+.\.venv\Scripts\python.exe yolo_inference.py --input 23911040 --frame 360   # kodu kendi videonla değiştir
 ```
 
-Testler model dosyası olmadan FPS korunumunu, sınıf sırasını, saha dönüşümünü, takip kayıplarını, takım rengi kararlılığını, konum süzgecini ve iptal işlemini sınar. Örnek gösterim için 23911040 kodlu klibin 11–13. saniyelerine bak.
+Testler model dosyası olmadan FPS korunumunu, sınıf sırasını, saha dönüşümünü, takip kayıplarını, takım rengi kararlılığını, konum süzgecini ve iptal işlemini sınar.
 
 scripts klasöründeki veri hazırlama betikleri ön etiket üretir. v3 ve v3b aynı görüntüleri kullanır. İlkinde sınıf 0 oyuncu, ikincisinde sınıf 0 toptur. Eğitimden önce etiketleri insan gözüyle kontrol et ve aynı maçtan kareleri tek bir bölmede tut. Hazırlık YAML dosyalarında train ile val aynı klasöre işaret edebildiği için doğrudan performans ölçümü yapma.
-
-### Proje geçmişi
-
-Başlangıç kodu [abdullahtarek/football_analysis](https://github.com/abdullahtarek/football_analysis) projesinden uyarlandı. Taktik görünüm için [hasan-bakr/Soccer_Analyzer](https://github.com/hasan-bakr/Soccer_Analyzer) incelendi. Buradaki uygulama tek kamera ve 2D saha projeksiyonu kullanır. Çift kamera, 3D top yüksekliği, otomatik gol veya ofsayt kararı içermez.

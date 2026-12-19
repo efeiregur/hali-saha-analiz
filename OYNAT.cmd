@@ -4,7 +4,7 @@ cd /d "%~dp0"
 set "video=output_videos\23911040_7v7\analiz.mp4"
 if not exist "%video%" set "video=output_videos\Saha2-Stabil\karsilastirma.mp4"
 if not exist "%video%" (
-  echo Video bulunamadi. OYNAT.cmd dosyasini AIproje klasorunden calistir.
+  echo Video bulunamadi. Once bir analiz calistir, sonra tekrar dene.
   pause
   exit /b 1
 )
