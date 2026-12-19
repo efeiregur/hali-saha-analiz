@@ -553,5 +553,15 @@ class ReportServerTests(unittest.TestCase):
             self.assertEqual(e.exception.code,404)
             e.exception.close()
 
+    def test_bundled_fonts_only(self):
+        with urlopen(self.base+"assets/fonts/archivo-latin.woff2",timeout=3) as r:
+            self.assertEqual(r.headers["Content-Type"],"font/woff2")
+            self.assertEqual(r.read(4),b"wOF2")
+        for name in ["assets/fonts/../panel.py","assets/fonts/x.woff2","assets/panel.html"]:
+            with self.assertRaises(HTTPError) as e:
+                urlopen(self.base+name,timeout=3)
+            self.assertEqual(e.exception.code,404)
+            e.exception.close()
+
 if __name__=="__main__":
     unittest.main()

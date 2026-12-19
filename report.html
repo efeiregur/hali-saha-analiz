@@ -5,72 +5,140 @@
 <script>if(location.protocol==="file:" && /\/(panel|report)\.html$/i.test(location.pathname))location.replace("IZLE.html")</script>
 <title>Halı Saha Analiz · Maç raporu</title>
 <style>
-*{box-sizing:border-box}body{background:#0b121b;color:#f5faff;margin:0 auto;max-width:1560px;padding:0 3vw 40px;font:16px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
-header,nav,.row,.bar{display:flex;align-items:center;gap:20px}header{justify-content:space-between;padding:24px 0;border-bottom:1px solid #293743}
-header b{font-size:25px;letter-spacing:-1px}header i{display:inline-block;width:9px;height:23px;background:#57f5b0;transform:skew(-23deg);box-shadow:13px 0 #57f5b0;margin:0 26px 0 6px;vertical-align:-2px}
-a{color:#86e8c2;text-decoration:none}a:hover{text-decoration:underline}nav{font-size:14px;flex-wrap:wrap}
-h1{font-size:clamp(25px,3vw,38px);margin:23px 0 0;letter-spacing:-1px}small,p,#meta,summary{color:#a8bdce}p{font-size:14px;margin:10px 0}#meta{margin:2px 0 22px;overflow-wrap:anywhere}
-main{display:grid;grid-template-columns:minmax(0,2.75fr) minmax(290px,1fr);gap:22px}
-article,aside,section{border-radius:16px;background:#14202b;border:1px solid #213241;padding:22px}
-video{width:100%;aspect-ratio:16/9;border-radius:12px;display:block;background:black}article{margin-top:20px}
-h2{font-size:20px;margin:0 0 14px;font-weight:650}select,button{font:inherit;color:#f5faff;border:1px solid #405467;border-radius:8px;background:#1c2c3a;padding:8px 12px;cursor:pointer}
-select{width:100%;margin-bottom:18px}button:hover,button.active{border-color:#57f5b0;color:#57f5b0}button:focus-visible{outline:2px solid #57f5b0}
-#heat{width:100%;max-width:330px;display:block;margin:auto;border-radius:4px}#scale{height:6px;border-radius:5px;background:linear-gradient(90deg,#164e48,#22bcb3,#eced48,#ff6646);margin-top:18px}
-.row{justify-content:space-between;flex-wrap:wrap;gap:10px}.bar{height:10px;border-radius:5px;gap:0;overflow:hidden;margin:16px 0}
-.bar span{height:100%}.key{color:#b0c2d0;font-size:14px}.key strong{display:block;font-size:21px;color:white}
-section{margin-top:22px}.scroll{overflow:auto;max-height:460px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}th{position:sticky;top:0;background:#14202b;color:#99afbf;font-weight:500;font-size:14px}td,th{padding:10px 18px;border-bottom:1px solid #283949}td:first-child,th:first-child{text-align:left}td button{font-size:15px;min-width:62px}tr:hover{background:#1b2b38}details{margin-top:20px}summary{cursor:pointer}#notice{font-size:14px;color:#ffce71}
-@media(max-width:880px){main{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column;gap:10px}article,aside,section{padding:16px}.row{gap:14px}}
+@font-face{font-family:Archivo;src:url(../../assets/fonts/archivo-latin.woff2) format("woff2");font-weight:400 750;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:Archivo;src:url(../../assets/fonts/archivo-tr.woff2) format("woff2");font-weight:400 750;font-stretch:75% 100%;font-display:swap;unicode-range:U+011E-011F,U+0130-0131,U+015E-015F}
+:root{--paper:#f3f4f1;--white:#fff;--ink:#15171a;--ink2:#474c52;--ink3:#686e75;--rule:#d6d9d3;--stage:#121413;--mark:#ffd60a;--red:#c4302a;--blue:#1d5cbb;--none:#8a9096;--font:Archivo,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{background:var(--paper);color:var(--ink);font:15px/1.5 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body{margin:0 auto;max-width:1480px;padding:0 32px 64px}
+::selection{background:var(--mark);color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 0;border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:720;font-stretch:80%;font-size:21px;letter-spacing:-.01em;text-decoration:none}
+.brand svg{width:30px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+.top nav{display:flex;gap:4px;flex-wrap:wrap}
+.top nav a{padding:6px 12px;border-radius:3px;text-decoration:none;font-weight:560;color:var(--ink2)}
+.top nav a:hover{color:var(--ink);background:#e6e8e3}
+h1,h2{font-stretch:80%;letter-spacing:-.01em;margin:0}
+h1{font-size:40px;line-height:1.05;font-weight:720}
+h2{font-size:20px;font-weight:680;margin-bottom:12px}
+.title{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:32px 0 20px}
+#meta{color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}
+.files{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;font-weight:560;white-space:nowrap}
+.files a{color:var(--ink2)}.files a:hover{color:var(--ink)}
+.score{display:grid;grid-template-columns:1fr minmax(240px,1.3fr) 1fr;align-items:center;gap:28px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:18px 0;margin-bottom:28px}
+.team{display:flex;align-items:baseline;gap:14px}.team.away{justify-content:flex-end;text-align:right}
+.team b{font-size:52px;line-height:1;font-weight:720;font-stretch:78%;letter-spacing:-.02em}
+.team span{display:block;font-weight:650;font-size:17px}
+.team small{display:block;color:var(--ink2);font-size:14px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:0}
+.split{text-align:center}.split .label{font-weight:600;font-size:14px}
+.bar{display:flex;height:8px;border-radius:1px;overflow:hidden;background:var(--rule);margin:8px 0 6px}
+.bar span{height:100%}
+.split small{color:var(--ink3);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.stage{background:var(--stage);border-radius:4px;padding:10px}
+video{width:100%;aspect-ratio:16/9;display:block;background:#000;border-radius:2px}
+.sheet{background:var(--white);border:1px solid var(--rule);border-top:4px solid var(--ink);border-radius:2px 2px 4px 4px;padding:18px 20px 20px}
+select,button{font:inherit;color:var(--ink);border:1px solid #b9bdb6;border-radius:4px;background:var(--white);padding:7px 10px;cursor:pointer;transition:border-color .15s,background-color .15s}
+select:hover,button:hover{border-color:var(--ink)}
+select{width:100%;margin-bottom:14px}
+#heat{width:100%;display:block;border-radius:2px}
+#scale{height:6px;border-radius:1px;background:linear-gradient(90deg,#f7f8f5,#ffec99 18%,#ffb830 45%,#e85d20 72%,#a3191e);margin-top:14px;border:1px solid var(--rule)}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--ink3)}
+p{margin:10px 0 0;color:var(--ink2);font-size:14px;max-width:72ch}
+.lower{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:28px}
+section{border-top:2px solid var(--ink);padding-top:14px}
+.scroll{overflow:auto;max-height:440px}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--paper);color:var(--ink3);font-weight:560;font-size:13px;border-bottom:1px solid var(--ink)}
+td,th{padding:8px 14px}td{border-bottom:1px solid var(--rule)}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td:nth-child(2),th:nth-child(2),.ev td:nth-child(3),.ev th:nth-child(3){text-align:left}
+.ev td,.ev th{padding:7px 10px}
+tbody tr:hover{background:#eaece7}
+td button{font-weight:600;min-width:58px;padding:3px 8px;font-size:14px}
+td button.active{background:var(--mark);border-color:var(--ink)}
+.ledger{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:4px}
+.ledger div{font-size:14px;color:var(--ink2)}
+.ledger strong{display:block;font-size:26px;font-weight:700;font-stretch:80%;color:var(--ink);line-height:1.15}
+.ledger small{display:block;color:var(--ink3)}
+#bar{height:10px;margin:16px 0 4px}
+#notice{color:#8a5a00;background:#fff4c2;padding:8px 10px;border-radius:3px;font-size:14px}
+#notice:empty{display:none}
+.players{margin-top:36px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.head small{color:var(--ink3)}
+details{margin-top:32px;border-top:1px solid var(--rule);padding-top:14px}
+summary{cursor:pointer;font-weight:600}
+@media(max-width:1080px){main,.lower{grid-template-columns:1fr}.sheet{max-width:420px}}
+@media(max-width:700px){body{padding:0 16px 48px}.top,.title{flex-wrap:wrap}.title{display:block}.files{margin-top:12px}h1{font-size:30px}
+.score{grid-template-columns:1fr 1fr;gap:14px}.split{grid-column:1/-1;order:3}.team b{font-size:40px}.team{gap:10px}.ledger strong{font-size:21px}.stage{padding:4px}}
 </style>
-<header><b><i></i>Halı Saha Analiz</b><nav><a href="analiz.mp4">Videoyu aç</a><a href="oyuncular.csv" download>Oyuncu CSV</a><a href="top.csv" download>Top CSV</a><a href="ozet.json" download>JSON</a></nav></header>
-<h1 id="title">Maç analizi</h1><div id="meta"></div>
-<main>
-<div><video id="match" controls playsinline muted autoplay preload="auto" poster="onizleme.jpg" src="analiz.mp4"></video>
-<article><h2>Top takibi</h2><div class="row" id="metrics"></div><div class="bar" id="bar"></div>
-<p id="notice"></p><p>Videoda sarı halka tespiti, gri halka kısa bir boşluk için hesaplanan konumu gösterir.</p></article>
-<article><h2>Topa sahiplik</h2><div class="bar" id="share"></div><div id="control" class="row"></div>
-<p>Bir oyuncu topa birkaç kare üst üste dokunduğunda top onun olur. Top havadayken veya kısa süre görünmezken takım sahipliği sürer, 3 saniye kimse dokunmazsa belirsiz sayılır. Aynı takımdan uzaktaki bir oyuncuya geçiş pas, rakibe geçiş top kaybıdır. Değerler yaklaşıktır.</p>
-<h2 style="margin-top:22px">Olaylar</h2><div class="scroll" style="max-height:260px"><table><thead><tr><th>Zaman</th><th>Olay</th><th>Takım</th><th>Kimden</th><th>Kime</th></tr></thead><tbody id="events"></tbody></table></div></article></div>
-<aside><h2>Konum yoğunluğu</h2><select id="choice" aria-label="Takım veya oyuncu seç"></select>
+<header class="top"><a class="brand" href="../../"><svg viewBox="0 0 30 20" aria-hidden="true"><rect x="1" y="1" width="28" height="18" rx="1"/><path d="M15 1v18M1 6h4v8H1M29 6h-4v8h4"/><circle cx="15" cy="10" r="3.4"/></svg>Halı Saha Analiz</a>
+<nav><a href="../../">Yeni analiz</a><a href="../raporlar.html">Maç raporları</a></nav></header>
+<div class="title"><div><h1 id="title">Maç analizi</h1><div id="meta"></div></div>
+<div class="files"><a href="analiz.mp4">Videoyu aç</a><a href="oyuncular.csv" download>Oyuncu CSV</a><a href="top.csv" download>Top CSV</a><a href="ozet.json" download>JSON</a></div></div>
+<div class="score" aria-label="Topa sahiplik">
+<div class="team" id="home"></div>
+<div class="split"><div class="label">Topa sahiplik</div><div class="bar" id="share"></div><small id="loose"></small></div>
+<div class="team away" id="away"></div></div>
+<main><div>
+<div class="stage"><video id="match" controls playsinline muted autoplay preload="auto" poster="onizleme.jpg" src="analiz.mp4"></video></div>
+<div class="lower">
+<section><h2>Olaylar</h2><div class="scroll" style="max-height:300px"><table class="ev"><thead><tr><th>Zaman</th><th>Olay</th><th>Takım</th><th>Kimden</th><th>Kime</th></tr></thead><tbody id="events"></tbody></table></div>
+<p>Bir oyuncu topa birkaç kare üst üste dokunduğunda top onun olur. Top havadayken veya kısa süre görünmezken takım sahipliği sürer, 3 saniye kimse dokunmazsa belirsiz sayılır. Aynı takımdan uzaktaki bir oyuncuya geçiş pas, rakibe geçiş top kaybıdır. Değerler yaklaşıktır.</p></section>
+<section><h2>Top takibi</h2><div class="ledger" id="metrics"></div><div class="bar" id="bar"></div>
+<p id="notice"></p><p>Videoda sarı halka tespiti, gri halka kısa bir boşluk için hesaplanan konumu gösterir.</p></section>
+</div>
+</div>
+<aside class="sheet"><h2>Konum yoğunluğu</h2><select id="choice" aria-label="Takım veya oyuncu seç"></select>
 <canvas width="480" height="800" id="heat" aria-label="Sahadaki konum yoğunluğu"></canvas>
-<div id="scale"></div><div class="row"><small>Düşük</small><small>Yüksek</small></div>
+<div id="scale"></div><div class="ends"><span>Düşük</span><span>Yüksek</span></div>
 <p id="hint">Renkler seçili grubun kendi en yoğun bölgesine göre ölçeklenir. Yakın kale alttadır.</p>
 </aside></main>
-<section>
-<div class="row"><h2>Oyuncu takibi</h2><small id="count"></small></div>
-<p id="roster"></p>
+<section class="players">
+<div class="head"><h2>Oyuncu takibi</h2><small id="count"></small></div>
+<p id="roster" style="margin:0 0 12px"></p>
 <div class="scroll"><table><thead><tr><th>Numara</th><th>Takım</th><th>İlk görünüm</th><th>Takip süresi</th><th>Topa yakın</th><th>Dokunuş</th><th>Pas</th><th>Kayıp</th><th>Mesafe</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 <details><summary>Yöntem ve sınırlar</summary><p>Numaralar analiz sırasında atanır. Takım rengi klip boyunca sabittir. Uzun kapanmalarda veya benzer kıyafetlerde oyuncular karışabilir. Tek kamerada topun yüksekliği ölçülemez. Konum yoğunluğu gözlenen ayak noktalarına dayanır. Saha ölçüleri girilmediğinde metre ve hız hesapları kapalıdır. Topa yakın süresi yalnızca topun ayağa çok yakın tespit edildiği kareleri sayar. Sahiplik, pas ve top kaybı bu tespitlerden zaman içinde çıkarılır; top tespitinin az olduğu kliplerde eksik kalabilir.</p></details>
 <script>
 const d=__MATCH_DATA__;
-const $=id=>document.getElementById(id), names=['Belirsiz','Kırmızı','Mavi'], colors=['#a8bdce','#ff6061','#49cdff'];
+const $=id=>document.getElementById(id), names=['Belirsiz','Kırmızı','Mavi'], colors=['#8a9096','#c4302a','#1d5cbb'];
 $('roster').textContent=(d.roster ? '7’ye 7 · Kırmızı takım yelekli oyuncuları gösterir. Her takımda 1 numara kaleciye ayrılır. ' : 'Serbest takipte oyuncu gözden kaybolduğunda yeni bir numara alabilir. ')+'İlk görünümü ve ısı haritasını açmak için bir numara seç.';
 const seconds=n=>(n/d.fps).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})+' sn';
 const ratio=n=>'%'+(100*n/d.frames).toLocaleString('tr-TR',{maximumFractionDigits:1});
 const make=(tag,val,parent)=>{const item=document.createElement(tag);item.textContent=val;parent.append(item);return item};
+const swatch=(parent,id)=>{const s=document.createElement('i');s.className='sw';s.style.background=colors[id];parent.prepend(s)};
 $('title').textContent=d.calibration?.name || 'Maç analizi';
-$('meta').textContent=[d.source,seconds(d.frames),d.frames+' kare',d.fps.toFixed(2)+' fps',d.model,d.imgsz].filter(Boolean).join('   ·   ');
-const key=(target,label,val,color)=>{const item=make('div',label,$(target));item.className='key';make('strong',val,item).style.color=color};
+$('meta').textContent=[d.source,seconds(d.frames),d.frames+' kare',d.fps.toFixed(2)+' fps',d.model,d.imgsz].filter(Boolean).join('  ·  ');
 const missing=d.frames-d.ball_detected-d.ball_interpolated;
-for(const [name,n,color] of [['Tespit',d.ball_detected,'#57f5b0'],['Ara tahmin',d.ball_interpolated,'#ffda71'],['Bulunamadı',missing,'#96acbf']]){
- key('metrics',name,ratio(n)+'  ·  '+seconds(n),color);
+for(const [name,n,color] of [['Tespit',d.ball_detected,'#15171a'],['Ara tahmin',d.ball_interpolated,'#f0b400'],['Bulunamadı',missing,'#c9ccc6']]){
+ const item=make('div',name,$('metrics'));make('strong',ratio(n),item);make('small',seconds(n),item);
  const b=make('span','',$('bar'));b.style.width=(n*100/d.frames)+'%';b.style.background=color;
+ swatch(item,0);item.querySelector('.sw').style.background=color;
 }
 if(d.ball_detected<d.frames*.5)$('notice').textContent='Top, karelerin yarısından azında tespit edildi. Bu klipte yakınlık verisi sınırlı.';
 const pos=d.possession, played=pos.frames[1]+pos.frames[2];
-for(const id of [1,2]){
- const share=played ? Math.round(100*pos.frames[id]/played) : 0;
- key('control',names[id],(played ? '%'+share : '—')+'  ·  '+pos.passes[id]+' pas  ·  '+pos.turnovers[id]+' kayıp',colors[id]);
+for(const [id,box] of [[1,$('home')],[2,$('away')]]){
+ const share=played ? Math.round(100*pos.frames[id]/played) : null;
+ const big=make('b',share===null?'—':'%'+share,box), info=make('div','',box), name=make('span',names[id],info);
+ swatch(name,id);
+ make('small',pos.passes[id]+' pas · '+pos.turnovers[id]+' kayıp',info);
+ if(id===2)box.append(big);
  const b=make('span','',$('share'));b.style.width=(played ? 100*pos.frames[id]/played : 0)+'%';b.style.background=colors[id];
 }
-key('control','Belirsiz süre',seconds(pos.frames[0]),colors[0]);
+$('loose').textContent='Belirsiz süre '+seconds(pos.frames[0]);
 if(!pos.events.length)make('td','Bu kesitte pas veya top kaybı bulunamadı.',make('tr','',$('events'))).colSpan=5;
 for(const e of pos.events){
- const tr=make('tr','',$('events')), when=e.time_s+(d.start_frame||0)/d.fps;
+ const tr=make('tr','',$('events')), when=e.time_s+(d.start_frame||0)/d.fps, team=e.type==='pass'?e.team:e.target_team;
  const btn=make('button',Math.floor(when/60)+':'+String(Math.floor(when%60)).padStart(2,'0'),make('td','',tr));
+ btn.setAttribute('aria-label','Videoda '+btn.textContent+' anına git');
  btn.onclick=()=>{$('match').currentTime=Math.max(0,e.time_s-1.5);$('match').play();$('match').scrollIntoView({behavior:'smooth',block:'center'})};
  make('td',e.type==='pass'?'Pas':'Top kaybı',tr);
- make('td',names[e.type==='pass'?e.team:e.target_team],tr).style.color=colors[e.type==='pass'?e.team:e.target_team];
+ swatch(make('td',names[team],tr),team);
  make('td','#'+e.source,tr).style.color=colors[e.team];
  make('td','#'+e.target,tr).style.color=colors[e.target_team];
 }
@@ -86,8 +154,15 @@ for(const t of list){
  buttons.set(t.id,btn);
  choice.add(new Option(names[t.team]+'  ·  '+badge,'p'+t.id));
  btn.onclick=()=>{choice.value='p'+t.id;draw();$('match').currentTime=t.first;$('match').scrollIntoView({behavior:'smooth',block:'center'})};
- make('td',names[t.team],tr).style.color=colors[t.team];
+ swatch(make('td',names[t.team],tr),t.team);
  for(const value of [t.first.toFixed(1)+' sn',seconds(t.frames),seconds(t.near),t.touches??0,t.passes??0,t.lost??0,t.distance_m===null?'—':t.distance_m.toFixed(1)+' m'])make('td',value,tr);
+}
+const PITCH=[247,248,245], RAMP=[[255,236,153],[255,184,48],[232,93,32],[163,25,30]];
+function lines(ctx){
+ ctx.strokeStyle='rgba(21,23,26,.55)';ctx.lineWidth=3;
+ ctx.strokeRect(2,2,476,796);ctx.beginPath();ctx.moveTo(2,400);ctx.lineTo(478,400);ctx.stroke();
+ ctx.beginPath();ctx.arc(240,400,62,0,Math.PI*2);ctx.stroke();
+ for(const y of [2,798]){const dir=y===2?1:-1;ctx.strokeRect(110,y,260,dir*116);ctx.strokeRect(174,y,132,dir*44)}
 }
 function draw(){
  const val=choice.value;
@@ -96,31 +171,28 @@ function draw(){
  for(const t of list)if(val==='all'||val==='t'+t.team||val==='p'+t.id)
    for(const [i,n] of Object.entries(t.zones))cells[Number(i)]+=n;
  const peak=Math.max(...cells);
- ctx.fillStyle='#123d38';ctx.fillRect(0,0,480,800);
+ ctx.fillStyle='rgb('+PITCH+')';ctx.fillRect(0,0,480,800);
  if(!peak){
-   ctx.fillStyle='#e7f2ee';ctx.font='26px Segoe UI';ctx.textAlign='center';
-   ctx.fillText(d.calibrated?'Konum verisi yok':'Kalibrasyon gerekli',240,404);
+   lines(ctx);ctx.fillStyle='#474c52';ctx.font='600 26px Archivo, "Segoe UI", sans-serif';ctx.textAlign='center';
+   ctx.fillText(d.calibrated?'Konum verisi yok':'Kalibrasyon gerekli',240,470);
    return;
  }
+ ctx.fillStyle='#000';ctx.fillRect(0,0,480,800);
  ctx.globalCompositeOperation='lighter';
  cells.forEach((v,i)=>{
    if(!v)return;
    const x=i%24*20+10,y=Math.floor(i/24)*20+10,f=Math.pow(v/peak,.55);
    const g=ctx.createRadialGradient(x,y,0,x,y,58);
-   g.addColorStop(0,'rgba(28,180,135,'+(.78*f)+')');g.addColorStop(1,'rgba(0,42,32,0)');
+   g.addColorStop(0,'rgba(255,255,255,'+(.5*f)+')');g.addColorStop(1,'rgba(255,255,255,0)');
    ctx.fillStyle=g;ctx.fillRect(x-58,y-58,116,116);
  });
  ctx.globalCompositeOperation='source-over';
  const img=ctx.getImageData(0,0,480,800),a=img.data;
- const stops=[[18,61,56],[34,188,179],[236,237,72],[255,102,70]];
  for(let i=0;i<a.length;i+=4){
-   const v=3*(a[i+1]-61)/194,j=Math.min(2,Math.floor(v));
-   for(let c=0;c<3;c++)a[i+c]=stops[j][c]+(v-j)*(stops[j+1][c]-stops[j][c]);
+   const v=a[i]/255, alpha=Math.min(1,v*2.2), s=Math.min(2.999,v*3), j=Math.floor(s), f=s-j;
+   for(let c=0;c<3;c++){const col=RAMP[j][c]+f*(RAMP[j+1][c]-RAMP[j][c]);a[i+c]=PITCH[c]*(1-alpha)+col*alpha}
  }
- ctx.putImageData(img,0,0);ctx.strokeStyle='rgba(240,255,249,.76)';ctx.lineWidth=3;
- ctx.strokeRect(2,2,476,796);ctx.beginPath();ctx.moveTo(2,400);ctx.lineTo(478,400);ctx.stroke();
- ctx.beginPath();ctx.arc(240,400,62,0,Math.PI*2);ctx.stroke();
- for(const y of [2,798]){const dir=y===2?1:-1;ctx.strokeRect(110,y,260,dir*116);ctx.strokeRect(174,y,132,dir*44)}
+ ctx.putImageData(img,0,0);lines(ctx);
 }
 choice.onchange=draw;draw();
 </script></html>

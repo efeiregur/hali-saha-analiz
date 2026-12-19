@@ -21,6 +21,9 @@ MODELS = {
 }
 
 
+FONTS = {"archivo-latin.woff2", "archivo-tr.woff2"}
+
+
 def available_models():
     return [{"id": key, "label": label, "resolution": size}
             for key, (filename, label, size) in MODELS.items()
@@ -200,6 +203,8 @@ class Handler(BaseHTTPRequestHandler):
             if not post:
                 if path.startswith("outputs/"):
                     return self.output(path[len("outputs/"):])
+                if path.startswith("assets/fonts/") and path[13:] in FONTS:
+                    return self.respond((ROOT/"assets"/"fonts"/path[13:]).read_bytes(),"font/woff2")
                 if not path:
                     return self.respond((ROOT/"panel.html").read_bytes(),"text/html; charset=utf-8")
                 if path=="izle":

@@ -3,39 +3,94 @@
 <script>if(location.protocol==="file:" && /\/(panel|report)\.html$/i.test(location.pathname))location.replace("IZLE.html")</script>
 <title>Halı Saha Analiz · Yeni analiz</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1370px;padding:25px 4vw 60px;background:#0b121b;color:#f5faff;font:16px/1.5 "Segoe UI",Arial,sans-serif}
-header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #283845;padding-bottom:22px}
-header b{font-size:25px;letter-spacing:-1px}i{display:inline-block;width:9px;height:23px;background:#57f5b0;transform:skew(-23deg);box-shadow:13px 0 #57f5b0;margin:0 26px 0 7px;vertical-align:-2px}
-small,p,#status{color:#aac0d2}h1{font-size:34px;margin:29px 0 3px;letter-spacing:-1px}p{margin:0 0 20px;font-size:15px}
-main{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(310px,1fr);gap:24px}
-aside{background:#14202b;border:1px solid #263847;padding:22px;border-radius:16px}
-canvas{width:100%;display:block;background:#0d1821;border-radius:13px;margin:15px 0}
-select,button,a{font:inherit;color:#f5faff;border:1px solid #405467;border-radius:9px;background:#1b2b38;padding:10px;cursor:pointer}
-select{width:100%}label{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
-aside select{margin-bottom:18px}a{text-decoration:none;text-align:center;display:inline-block;box-sizing:border-box}a[hidden]{display:none}button,a{padding:10px 16px;font-weight:600}button:hover{border-color:#57f5b0}#go,#result{background:#57f5b0;color:#0b121b;width:100%;border:0;margin-top:5px}button:disabled,select:disabled{opacity:.65;cursor:default}progress{accent-color:#57f5b0;width:100%;height:12px;margin:14px 0}#status{overflow-wrap:anywhere;font-size:14px}
-@media(max-width:830px){main{grid-template-columns:1fr}header b{font-size:21px}button{padding:8px}}
+@font-face{font-family:Archivo;src:url(assets/fonts/archivo-latin.woff2) format("woff2");font-weight:400 750;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:Archivo;src:url(assets/fonts/archivo-tr.woff2) format("woff2");font-weight:400 750;font-stretch:75% 100%;font-display:swap;unicode-range:U+011E-011F,U+0130-0131,U+015E-015F}
+:root{--paper:#f3f4f1;--white:#fff;--ink:#15171a;--ink2:#474c52;--ink3:#686e75;--rule:#d6d9d3;--stage:#121413;--mark:#ffd60a;--red:#c4302a;--blue:#1d5cbb;--font:Archivo,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{background:var(--paper);color:var(--ink);font:15px/1.5 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body{margin:0 auto;max-width:1400px;padding:0 32px 64px}
+::selection{background:var(--mark);color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+a{color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 0;border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:720;font-stretch:80%;font-size:21px;letter-spacing:-.01em;text-decoration:none}
+.brand svg{width:30px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+.top nav{display:flex;gap:4px;flex-wrap:wrap}
+.top nav a{padding:6px 12px;border-radius:3px;text-decoration:none;font-weight:560;color:var(--ink2)}
+.top nav a:hover{color:var(--ink);background:#e6e8e3}
+.top nav a[aria-current]{color:var(--ink);background:var(--mark)}
+h1,h2{font-stretch:80%;letter-spacing:-.01em;margin:0}
+h1{font-size:36px;line-height:1.1;font-weight:720}
+h2{font-size:20px;font-weight:680}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:32px;padding:36px 0 24px}
+.intro p{margin:0;max-width:52ch;color:var(--ink2)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;align-items:start}
+label{font-weight:600}
+select,button,.btn{font:inherit;color:var(--ink);border:1px solid #b9bdb6;border-radius:4px;background:var(--white);padding:8px 10px;cursor:pointer;transition:border-color .15s,background-color .15s}
+select:hover,button:hover{border-color:var(--ink)}
+select:disabled,button:disabled{opacity:.55;cursor:default;border-color:#b9bdb6}
+.pick{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:16px;margin-bottom:12px}
+.pick select{width:100%}
+.stage{background:var(--stage);border-radius:4px;padding:12px}
+canvas#field{width:100%;display:block;border-radius:2px;background:#1d201f;min-height:220px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:10px 0;border-bottom:1px solid var(--rule)}
+#info{color:var(--ink2);font-size:14px}
+.line span{display:flex;gap:8px}
+#next{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+#next:hover:not(:disabled){background:#000}
+.guide{display:grid;grid-template-columns:220px 1fr;gap:28px;padding:24px 0}
+#mini{width:220px;cursor:pointer;border-radius:3px;display:block}
+.guide p{margin:10px 0 0;color:var(--ink2);max-width:62ch}
+.guide p strong{color:var(--ink);font-weight:600}
+aside{background:var(--white);border:1px solid var(--rule);border-top:4px solid var(--ink);border-radius:2px 2px 4px 4px;padding:20px 22px 22px}
+aside h2{padding-bottom:12px}
+.row{display:grid;grid-template-columns:118px 1fr;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.row label{font-size:14px}
+.row select{width:100%}
+.note{grid-column:2;font-size:13px;color:var(--ink3);line-height:1.4;margin-top:-4px}
+#keep{grid-column:1/-1;display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--ink2);cursor:pointer}
+#keep input{accent-color:var(--ink);margin:3px 0 0}
+.run{border-top:2px solid var(--ink);margin-top:10px;padding-top:18px}
+#go{width:100%;background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:650;font-size:16px;padding:12px}
+#go:hover:not(:disabled){background:#000}
+#go.stop{background:var(--white);color:var(--red);border-color:var(--red)}
+progress{appearance:none;width:100%;height:4px;margin:16px 0 10px;border:0;background:var(--rule);border-radius:2px;overflow:hidden;display:block}
+progress::-webkit-progress-bar{background:var(--rule)}progress::-webkit-progress-value{background:var(--ink);transition:width .3s}progress::-moz-progress-bar{background:var(--ink)}
+#status{font-size:14px;color:var(--ink2);overflow-wrap:anywhere;min-height:21px}
+.done{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.btn{display:block;text-align:center;text-decoration:none;font-weight:600}
+#result{background:var(--mark);border-color:var(--mark)}
+#result:hover,#play:hover{border-color:var(--ink)}
+@media(max-width:960px){main{grid-template-columns:1fr}.intro{display:block}.intro p{margin-top:10px}}
+@media(max-width:600px){body{padding:0 16px 48px}.top{flex-wrap:wrap;gap:10px}h1{font-size:30px}.pick{grid-template-columns:1fr;gap:6px}.guide{grid-template-columns:1fr}.stage{padding:6px}.row{grid-template-columns:1fr;gap:6px}.note{grid-column:1}}
 </style>
-<header><b><i></i>Halı Saha Analiz</b><a id="reports" href="outputs/raporlar.html">Maç raporları →</a></header>
-<h1>Yeni analiz</h1><p>Videolar bilgisayarında işlenir. Yeni bir maç eklemek için MP4 dosyasını input_videos klasörüne koyup sayfayı yenile.</p>
-<main><section><label for="video">Maç videosu</label><select id="video"></select>
-<canvas id="field" aria-label="Saha önizlemesi"></canvas>
-<div class="line"><small id="info"></small><span><button id="undo" hidden>Geri al</button> <button id="next" hidden>Sınır tamam →</button></span></div>
-<div id="guide" hidden><div class="line" style="align-items:flex-start;margin-top:14px"><canvas id="mini" width="220" height="340" style="width:220px;margin:0;cursor:pointer" aria-label="Saha noktaları"></canvas>
-<p style="margin:0 0 0 18px">Videoda sahanın görünen bir noktasına tıkla, sonra o noktanın sahadaki yerini soldaki küçük sahadan seç: köşeler, orta çizginin iki ucu, orta nokta veya kale ortaları. Üst kale videoda uzakta kalan kaledir. Üçü aynı çizgi üzerinde olmayan en az 4 nokta gerekli. 5 veya daha fazla nokta seçersen lens bükülmesi de hesaplanır. Beyaz çizgiler hesaplanan sahayı gösterir. Videodaki çizgilerle örtüşüyorsa kalibrasyon doğrudur.</p></div></div></section>
-<aside>
-<label for="view">Saha görünümü</label><select id="view"><option value="auto">Otomatik</option><option value="manual">Sahayı elle işaretle</option><option value="none">Haritayı kapat</option></select>
-<label id="keep" hidden style="font-weight:400;margin:-8px 0 18px"><input type="checkbox" id="save" checked> Bu kamera için kaydet, sonraki analizlerde otomatik kullan</label>
-<label for="bib">Yelek rengi</label><select id="bib"><option value="">Kamera profiline göre</option><option value="yellow">Sarı</option><option value="orange">Turuncu</option><option value="blue">Mavi</option><option value="green">Yeşil</option><option value="red">Kırmızı</option><option value="none">Gruplama kapalı</option></select>
-<label for="roster">Forma numaraları</label><select id="roster"><option value="auto">7'ye 7 · Kaleciler 1</option><option value="off">Serbest takip</option></select>
-<small>7'ye 7 için saha profili ve yelek rengi gerekir. Aksi halde serbest takip kullanılır.</small>
-<label for="seconds">İşlenecek süre</label><select id="seconds"><option value="0">Tüm klip</option><option value="5">İlk 5 saniye</option><option value="15">İlk 15 saniye</option><option value="30">İlk 30 saniye</option></select>
-<label for="model">Tespit modeli</label><select id="model"></select>
-<label for="resolution">Model girişi</label><select id="resolution"><option>640</option><option selected>960</option><option>1280</option></select>
-<button id="go" disabled>Analizi başlat</button><progress id="progress" max="100" value="0"></progress>
-<div id="status" role="status">Video seçimi bekleniyor.</div><a id="result" hidden>Son raporu aç →</a>
-<a id="play" hidden style="width:100%;margin-top:10px">Videoyu izle ▶</a></aside></main>
+<header class="top"><a class="brand" href="./"><svg viewBox="0 0 30 20" aria-hidden="true"><rect x="1" y="1" width="28" height="18" rx="1"/><path d="M15 1v18M1 6h4v8H1M29 6h-4v8h4"/><circle cx="15" cy="10" r="3.4"/></svg>Halı Saha Analiz</a>
+<nav><a aria-current="page" href="./">Yeni analiz</a><a id="reports" href="outputs/raporlar.html">Maç raporları</a><a href="izle">Hazır maçı izle</a></nav></header>
+<div class="intro"><h1>Yeni analiz</h1><p>Videolar bu bilgisayarda işlenir. Yeni bir maç eklemek için MP4 dosyasını input_videos klasörüne koyup sayfayı yenile.</p></div>
+<main><section>
+<div class="pick"><label for="video">Maç videosu</label><select id="video"></select></div>
+<div class="stage"><canvas id="field" aria-label="Saha önizlemesi"></canvas></div>
+<div class="line"><small id="info"></small><span><button id="undo" hidden>Geri al</button><button id="next" hidden>Sınır tamam</button></span></div>
+<div id="guide" class="guide" hidden><canvas id="mini" width="220" height="340" aria-label="Saha noktaları"></canvas>
+<div><h2>Referans noktaları</h2>
+<p>Videoda sahanın görünen bir noktasına tıkla, sonra o noktanın sahadaki yerini soldaki küçük sahadan seç: köşeler, orta çizginin iki ucu, orta nokta veya kale ortaları. Üst kale videoda uzakta kalan kaledir.</p>
+<p><strong>Üçü aynı çizgi üzerinde olmayan en az 4 nokta gerekli.</strong> 5 veya daha fazla nokta seçersen lens bükülmesi de hesaplanır.</p>
+<p>Kesikli beyaz çizgiler hesaplanan sahayı gösterir. Videodaki çizgilerle örtüşüyorsa kalibrasyon doğrudur.</p></div></div></section>
+<aside><h2>Analiz ayarları</h2>
+<div class="row"><label for="view">Saha görünümü</label><select id="view"><option value="auto">Otomatik</option><option value="manual">Sahayı elle işaretle</option><option value="none">Haritayı kapat</option></select>
+<label id="keep" hidden><input type="checkbox" id="save" checked> Bu kamera için kaydet, sonraki analizlerde otomatik kullan</label></div>
+<div class="row"><label for="bib">Yelek rengi</label><select id="bib"><option value="">Kamera profiline göre</option><option value="yellow">Sarı</option><option value="orange">Turuncu</option><option value="blue">Mavi</option><option value="green">Yeşil</option><option value="red">Kırmızı</option><option value="none">Gruplama kapalı</option></select></div>
+<div class="row"><label for="roster">Forma numaraları</label><select id="roster"><option value="auto">7'ye 7 · Kaleciler 1</option><option value="off">Serbest takip</option></select>
+<small class="note">7'ye 7 için saha profili ve yelek rengi gerekir. Aksi halde serbest takip kullanılır.</small></div>
+<div class="row"><label for="seconds">İşlenecek süre</label><select id="seconds"><option value="0">Tüm klip</option><option value="5">İlk 5 saniye</option><option value="15">İlk 15 saniye</option><option value="30">İlk 30 saniye</option></select></div>
+<div class="row"><label for="model">Tespit modeli</label><select id="model"></select></div>
+<div class="row"><label for="resolution">Model girişi</label><select id="resolution"><option>640</option><option selected>960</option><option>1280</option></select></div>
+<div class="run"><button id="go" disabled>Analizi başlat</button><progress id="progress" max="100" value="0"></progress>
+<div id="status" role="status">Video seçimi bekleniyor.</div>
+<div class="done"><a id="result" class="btn" hidden>Son raporu aç</a><a id="play" class="btn" hidden>Videoyu izle</a></div></div></aside></main>
 <script>
 const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
+const INK='#15171a',MARK='#ffd60a',PENDING='#ff8a3d',FONT='Archivo, "Segoe UI", sans-serif';
 let files=[],still=null,busy=false;
 // Manual calibration: step 'roi' outlines the visible pitch, step 'ref' pairs pixels with pitch marks.
 let step='roi',roi=[],refs=[],pending=null,lines=[],fit=null;
@@ -48,17 +103,17 @@ async function api(route,body){
 }
 function error(e){$('status').textContent=e.message}
 function resetManual(){step='roi';roi=[];refs=[];pending=null;lines=[];fit=null}
-function dot(c,x,y,r,fill,label){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();c.strokeStyle='#0b121b';c.lineWidth=2;c.stroke();
- if(label!==undefined){c.fillStyle='#0b121b';c.font='bold '+Math.round(r*1.2)+'px Segoe UI';c.textAlign='center';c.textBaseline='middle';c.fillText(label,x,y+1)}}
+function dot(c,x,y,r,fill,label){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke();
+ if(label!==undefined){c.fillStyle=INK;c.font='700 '+Math.round(r*1.2)+'px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText(label,x,y+1)}}
 function drawMini(){
- mctx.fillStyle='#14412f';mctx.fillRect(0,0,mini.width,mini.height);
- mctx.strokeStyle='#cfe9dc';mctx.lineWidth=2;mctx.strokeRect(M.x,M.y,M.w,M.h);
+ mctx.fillStyle='#eef0ec';mctx.fillRect(0,0,mini.width,mini.height);
+ mctx.strokeStyle='#8f958d';mctx.lineWidth=1.5;mctx.strokeRect(M.x,M.y,M.w,M.h);
  mctx.beginPath();mctx.moveTo(M.x,M.y+M.h/2);mctx.lineTo(M.x+M.w,M.y+M.h/2);mctx.stroke();
  mctx.beginPath();mctx.arc(M.x+M.w/2,M.y+M.h/2,26,0,Math.PI*2);mctx.stroke();
  for(const y of [M.y,M.y+M.h]){mctx.strokeRect(M.x+M.w*.3,y,M.w*.4,y===M.y?34:-34)}
  for(const [key,u,v] of MARKS){
   const i=refs.findIndex(r=>r.key===key);
-  dot(mctx,M.x+u*M.w,M.y+v*M.h,i>=0?11:7,i>=0?'#ffd84d':pending?'#ff9d4d':'#9fb3c2',i>=0?i+1:undefined);
+  dot(mctx,M.x+u*M.w,M.y+v*M.h,i>=0?11:7,i>=0?MARK:pending?PENDING:'#ffffff',i>=0?i+1:undefined);
  }
 }
 function draw(){
@@ -69,13 +124,13 @@ function draw(){
  $('next').disabled=roi.length<3;canvas.style.cursor=custom?'crosshair':'default';
  const active=view==='auto'&&profile;
  const list=custom?roi:active?profile.roi.map(([x,y])=>[x*canvas.width/profile.size[0],y*canvas.height/profile.size[1]]):[];
- if(custom&&step==='roi')$('info').textContent=roi.length<3?'1/2 · Sahanın görünen sınırına sırayla tıkla. Saha kadrajdan çıkıyorsa görüntünün kenarına da nokta koy. ('+roi.length+' nokta)':'1/2 · '+roi.length+' nokta. Bitince "Sınır tamam" düğmesine bas.';
- else if(custom)$('info').textContent=pending?'2/2 · Bu noktanın sahadaki yerini küçük sahadan seç.':
-  refs.length<4?'2/2 · Referans noktası '+refs.length+'/4. Videoda bilinen bir saha noktasına tıkla.':
-  fit?'2/2 · '+refs.length+' referans · ortalama hata %'+(100*fit.residual).toFixed(1)+(fit.radial?' · lens '+fit.radial:'')+'. Analize hazır.':'2/2 · Hesaplanıyor…';
- else $('info').textContent=active?profile.name+' · Saha sınırı yeşil çizgiyle gösteriliyor.':'Harita kapalı. Sabit kamerada sahayı elle işaretleyebilirsin.';
+ if(custom&&step==='roi')$('info').textContent=roi.length<3?'Adım 1/2 · Sahanın görünen sınırına sırayla tıkla. Saha kadrajdan çıkıyorsa görüntünün kenarına da nokta koy. ('+roi.length+' nokta)':'Adım 1/2 · '+roi.length+' nokta. Bitince "Sınır tamam" düğmesine bas.';
+ else if(custom)$('info').textContent=pending?'Adım 2/2 · Bu noktanın sahadaki yerini küçük sahadan seç.':
+  refs.length<4?'Adım 2/2 · Referans noktası '+refs.length+'/4. Videoda bilinen bir saha noktasına tıkla.':
+  fit?'Adım 2/2 · '+refs.length+' referans · ortalama hata %'+(100*fit.residual).toFixed(1)+(fit.radial?' · lens '+fit.radial:'')+'. Analize hazır.':'Adım 2/2 · Hesaplanıyor…';
+ else $('info').textContent=active?profile.name+' · Saha sınırı sarı çizgiyle gösteriliyor.':'Harita kapalı. Sabit kamerada sahayı elle işaretleyebilirsin.';
  if(list.length){
-  ctx.strokeStyle='#57f5b0';ctx.fillStyle='#57f5b0';ctx.lineWidth=3;ctx.beginPath();
+  ctx.strokeStyle=MARK;ctx.fillStyle=MARK;ctx.lineWidth=3;ctx.beginPath();
   list.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
   if(active||(custom&&step==='ref'))ctx.closePath();ctx.stroke();
   for(const [x,y] of list){ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill()}
@@ -84,8 +139,8 @@ function draw(){
   ctx.setLineDash([10,7]);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;
   for(const part of lines){ctx.beginPath();part.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}
   ctx.setLineDash([]);
-  refs.forEach((r,i)=>dot(ctx,r.px[0],r.px[1],11,'#ffd84d',i+1));
-  if(pending)dot(ctx,pending[0],pending[1],9,'#ff9d4d','?');
+  refs.forEach((r,i)=>dot(ctx,r.px[0],r.px[1],11,MARK,i+1));
+  if(pending)dot(ctx,pending[0],pending[1],9,PENDING,'?');
   drawMini();
  }
 }
@@ -129,7 +184,7 @@ $('undo').onclick=()=>{
  draw();
 };
 function update(s){
- busy=s.phase==='running';$('go').textContent=busy?'Durdur':'Analizi başlat';
+ busy=s.phase==='running';$('go').textContent=busy?'Durdur':'Analizi başlat';$('go').classList.toggle('stop',busy);
  $('go').disabled=!busy&&(!files.length||!$('model').value);
  document.querySelectorAll('select,#undo,#next,#save').forEach(x=>x.disabled=busy);
  $('result').hidden=$('play').hidden=s.phase!=='done';
@@ -141,7 +196,7 @@ function update(s){
  const drawing=s.stage==='render';
  $('progress').value=busy&&s.limit?(drawing?80+20*s.n/s.limit:80*s.n/s.limit):s.phase==='done'?100:0;
  $('status').textContent=busy?(s.n?(drawing?'Video hazırlanıyor · ':'Oyuncular izleniyor · ')+s.n+' / '+(s.limit||'?')+' kare':'Model hazırlanıyor…'):
- s.phase==='done'?'Analiz hazır. '+s.folder:s.message||'Hazır. Uzun maçlarda önce kısa bir deneme yapabilirsin.';
+ s.phase==='done'?'Analiz hazır · '+s.folder:s.message||'Hazır. Uzun maçlarda önce kısa bir deneme yapabilirsin.';
  if(busy)setTimeout(()=>api('status').then(update).catch(error),900)
 }
 $('go').onclick=async()=>{
