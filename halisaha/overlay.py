@@ -1,19 +1,22 @@
 """1920x1080 single-camera layout. Draw in BGR and keep the camera image intact."""
 from collections import Counter, deque
 from functools import lru_cache
+from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-BG = (27, 18, 11)
-PANEL = (42, 32, 20)
-WHITE = (252, 250, 245)
-DIM = (190, 174, 151)
-EDGE = (73, 58, 41)
-MINT = (176, 245, 87)
-GOLD = (67, 220, 255)
-COLORS = [WHITE, (78, 77, 255), (255, 205, 73)]
+# Light "match sheet" palette shared with the web pages (BGR).
+BG = (241, 244, 243)        # paper
+PANEL = (255, 255, 255)     # sheet
+INK = (26, 23, 21)
+WHITE = (255, 255, 255)
+DIM = (82, 76, 71)          # secondary text
+EDGE = (211, 217, 214)      # hairline rule
+GOLD = (10, 214, 255)       # bib yellow: the ball
+COLORS = [(138, 144, 150), (42, 48, 196), (187, 92, 29)]
+FONTS = Path(__file__).resolve().parents[1] / "assets" / "fonts"
 AA = cv2.LINE_AA
 VIEW = (28, 96, 1440, 888)
 MAP = (1528, 185, 328, 512)
@@ -21,10 +24,10 @@ MAP = (1528, 185, 328, 512)
 
 @lru_cache(maxsize=40)
 def font(size, bold):
-    for name in (("C:/Windows/Fonts/segoeuib.ttf", "DejaVuSans-Bold.ttf", "Arial Bold.ttf")
-                 if bold else ("C:/Windows/Fonts/segoeui.ttf", "DejaVuSans.ttf", "Arial.ttf")):
+    for name in ((FONTS/"archivo-video-b.ttf", "C:/Windows/Fonts/segoeuib.ttf", "DejaVuSans-Bold.ttf", "Arial Bold.ttf")
+                 if bold else (FONTS/"archivo-video-r.ttf", "C:/Windows/Fonts/segoeui.ttf", "DejaVuSans.ttf", "Arial.ttf")):
         try:
-            return ImageFont.truetype(name, size)
+            return ImageFont.truetype(str(name), size)
         except OSError:
             pass
     return ImageFont.load_default(size)
@@ -50,21 +53,19 @@ def text(im, value, x, y, size=22, color=WHITE, bold=False, anchor="left"):
     part[:] = part*(1-mask) + np.array(color, np.float32)*mask
 
 
-def panel(im, x, y, w, h, color, radius=12):
-    cv2.rectangle(im, (x+radius,y), (x+w-radius,y+h), color, -1)
-    cv2.rectangle(im, (x,y+radius), (x+w,y+h-radius), color, -1)
-    for i in (x+radius,x+w-radius):
-        for j in (y+radius,y+h-radius):
-            cv2.circle(im,(i,j),radius,color,-1,AA)
+def panel(im, x, y, w, h, color, top=4):
+    """A white sheet: hairline border and a heavy ink rule on top."""
+    cv2.rectangle(im, (x,y), (x+w,y+h), color, -1)
+    cv2.rectangle(im, (x,y), (x+w,y+h), EDGE, 1)
+    if top:
+        cv2.rectangle(im, (x,y), (x+w,y+top-1), INK, -1)
 
 
 def pitch(im):
     x,y,w,h = MAP
     mid = (x+w//2,y+h//2)
-    ink = (144, 168, 101)
-    for i in range(12):
-        cv2.rectangle(im, (x,y+h*i//12), (x+w,y+h*(i+1)//12),
-                      [(70,86,28),(76,93,33)][i%2], -1)
+    ink = (150, 158, 152)
+    cv2.rectangle(im, (x,y), (x+w,y+h), (236, 240, 238), -1)
     cv2.rectangle(im, (x,y),(x+w,y+h),ink,2,AA)
     cv2.line(im,(x,mid[1]),(x+w,mid[1]),ink,2,AA)
     cv2.circle(im,mid,44,ink,2,AA)
@@ -100,37 +101,42 @@ class Broadcast:
         self.x = x+(w-self.size[0])//2
         self.y = y+(h-self.size[1])//2
         self.base = b = np.full((1080,1920,3), BG, np.uint8)
-        for i in (0,19):
-            cv2.fillConvexPoly(b, np.int32([[30+i,66],[47+i,29],[60+i,29],[43+i,66]]), MINT, AA)
-        text(b,"Halı Saha Analiz",92,47,36,WHITE,True)
+        # Brand mark: a small pitch outline, as on the web pages.
+        cv2.rectangle(b,(30,32),(76,62),INK,2,AA)
+        cv2.line(b,(53,32),(53,62),INK,2,AA)
+        cv2.circle(b,(53,47),6,INK,2,AA)
+        for x0,x1 in ((30,37),(76,69)):
+            cv2.rectangle(b,(min(x0,x1),40),(max(x0,x1),54),INK,2,AA)
+        text(b,"Halı Saha Analiz",92,47,36,INK,True)
         edge = 92 + label_mask("Halı Saha Analiz",36,True).shape[1] + 26
         cv2.line(b,(edge,29),(edge,67),EDGE,2)
         title = profile.get("name","Sabit kamera") if profile else "Kamera"
         text(b, title[:32], edge+28,48,24,DIM,True)
-        text(b,"MAÇ ANALİZİ", 1410,48,19,MINT,True)
-        panel(b,1570,19,322,57,PANEL)
-        panel(b,1492,96,400,643,PANEL,16)
-        text(b,"Taktik görünüm",1520,134,26,WHITE,True)
+        cv2.rectangle(b,(28,82),(1892,84),INK,-1)
+        panel(b,1570,19,322,57,PANEL,0)
+        panel(b,1492,96,400,643,PANEL)
+        text(b,"Taktik görünüm",1520,136,26,INK,True)
         if self.mapped:
-            text(b,"2D",1861,134,20,MINT,True,"right")
+            text(b,"2D",1861,136,20,DIM,True,"right")
             pitch(b)
         else:
-            text(b,"Kalibrasyon gerekli",1692,367,25,WHITE,True,"middle")
+            text(b,"Kalibrasyon gerekli",1692,367,25,INK,True,"middle")
             text(b,"Bu açı için saha noktaları",1692,417,21,DIM,False,"middle")
             text(b,"tanımlanmadı.",1692,448,21,DIM,False,"middle")
-        panel(b,1492,757,400,227,PANEL,16)
-        text(b,"Topa sahiplik",1520,793,24,WHITE,True)
+        panel(b,1492,757,400,227,PANEL)
+        text(b,"Topa sahiplik",1520,795,24,INK,True)
         for i,(name,c) in enumerate([("Kırmızı",COLORS[1]), ("Mavi",COLORS[2])]):
             cv2.circle(b,(1531,874+i*37),6,c,-1,AA)
-            text(b,name,1553,873+i*37,20,WHITE)
+            text(b,name,1553,873+i*37,20,INK)
         text(b,"PAS",1752,846,14,DIM,True,"right")
         text(b,"KAYIP",1862,846,14,DIM,True,"right")
         text(b,"TAKİPTE",32,1033,19,DIM,True)
         if bib:
             for k,name in enumerate(["Kırmızı","Mavi"]):
                 cv2.circle(b,(327+k*219,1033),8,COLORS[k+1],-1,AA)
-                text(b,name,350+k*219,1032,22,WHITE,True)
+                text(b,name,350+k*219,1032,22,INK,True)
         cv2.line(b,(1492,1010),(1492,1054),EDGE,2)
+        cv2.rectangle(b,(self.x-1,self.y-1),(self.x+self.size[0],self.y+self.size[1]),INK,1)
         text(b, "KARE",1520,1033,19,DIM,True)
         text(b, f"{fps:.2f} fps",1890,1032,21,DIM,False,"right")
 
@@ -140,11 +146,11 @@ class Broadcast:
     def dot(self, image, xy, color, key, owner, compact=False):
         radius = (10 if compact else 12) + (2 if key>=100 else 0)
         if owner:
-            # White, never gold: a gold ring next to the ball reads as a second ball.
-            cv2.circle(image, xy, radius+5, WHITE, 2, AA)
-        cv2.circle(image,xy,radius+2,BG,-1,AA)
+            # Ink, never gold: a gold ring next to the ball reads as a second ball.
+            cv2.circle(image, xy, radius+6, INK, 2, AA)
+        cv2.circle(image,xy,radius+2,WHITE,-1,AA)
         cv2.circle(image,xy,radius,color,-1,AA)
-        text(image,key,*xy,13 if compact or key>=100 else 15,BG,True,"middle")
+        text(image,key,*xy,13 if compact or key>=100 else 15,WHITE,True,"middle")
 
     def render(self, image, scene, owner, positions, location, analytics):
         b = self.base.copy()
@@ -153,12 +159,12 @@ class Broadcast:
         h,w = image.shape[:2]
         b[y:y+h,x:x+w] = image
         cam = b[y:y+h,x:x+w]
-        text(b,stamp((n+self.start)/self.fps),1653,47,29,WHITE,True,"middle")
+        text(b,stamp((n+self.start)/self.fps),1653,47,29,INK,True,"middle")
         text(b,"/",1740,48,25,DIM,False,"middle")
         text(b,stamp((self.count+self.start)/self.fps) if self.count else "--:--",1812,47,23,DIM,False,"middle")
         if self.count:
             cv2.line(b,(28,988),(1468,988),EDGE,4)
-            cv2.line(b,(28,988),(28+min(1440,round((n+1)/self.count*1440)),988),MINT,4)
+            cv2.line(b,(28,988),(28+min(1440,round((n+1)/self.count*1440)),988),INK,4)
         dots, labels = [], []
         if scene.ball:
             labels.append(tuple(np.asarray(scene.ball.xy)*self.scale))
@@ -174,9 +180,9 @@ class Broadcast:
             if i == owner:
                 # Mark the player in possession at the feet, away from the
                 # number badge, so the badge can't be mistaken for the ball.
-                for c,a in [(BG,7),(WHITE,4)]:
+                for c,a in [(INK,7),(WHITE,4)]:
                     cv2.ellipse(cam,(px,py),(axes[0]+4,axes[1]+2),0,0,360,c,a,AA)
-            for c,a in [(BG,5),(color,3)]:
+            for c,a in [(INK,5),(color,3)]:
                 cv2.ellipse(cam,(px,py),axes,0,-38,218,c,a,AA)
             lx,ly = max(18,min(w-18,px)), min(h-18, py+axes[1]+16)
             if ly-py<12:
@@ -214,27 +220,28 @@ class Broadcast:
             self.ball_path.append((bx, by))
             if len(self.ball_path)>1:
                 cv2.polylines(cam,[np.int32(self.ball_path)[:-1]],False,c,2,AA)
-            for col,lw in [(BG,5),(c,3)]:
+            for col,lw in [(INK,5),(c,3)]:
                 cv2.circle(cam,(bx,by),15,col,lw,AA)
             cv2.fillConvexPoly(cam,np.int32([[bx-7,by-29],[bx+7,by-29],[bx,by-20]]),c,AA)
             if location is not None:
-                cv2.circle(b,screen(location),7,BG,-1,AA)
+                cv2.circle(b,screen(location),8,INK,-1,AA)
                 cv2.circle(b,screen(location),5,c,-1,AA)
             state = "Top tahmini" if scene.ball.inferred else "Top tespit edildi"
         else:
             self.ball_path.clear()
-            state, c = "Top bulunamadı", DIM
+            state, c = "Top bulunamadı", COLORS[0]
         groups = Counter(p.identity.team for p in scene.players.values())
-        text(b,f"{len(scene.players)} oyuncu",151,1032,23,WHITE,True)
+        text(b,f"{len(scene.players)} oyuncu",151,1032,23,INK,True)
         if self.bib:
             for k in (1,2):
                 text(b,groups[k],459+(k-1)*200,1032,23,COLORS[k],True)
-        cv2.circle(b,(1000,1033),7,c,-1,AA)
-        text(b,state,1021,1032,22,c,True)
+        cv2.circle(b,(1000,1033),8,INK,-1,AA)
+        cv2.circle(b,(1000,1033),6,c,-1,AA)
+        text(b,state,1021,1032,22,INK,True)
         if owner is not None:
             player = scene.players[owner].identity
             text(b,f"Topta   #{player.number}",1465,1032,21,COLORS[player.team],True,"right")
-        text(b,f"{n+self.start+1:05d}",1601,1031,23,WHITE,True)
+        text(b,f"{n+self.start+1:05d}",1601,1031,23,INK,True)
         ball = analytics.possession
         cursor = 1522
         played = ball.frames[1]+ball.frames[2]
@@ -247,9 +254,9 @@ class Broadcast:
             cv2.rectangle(b,(1522,814),(1862,824),EDGE,-1)
         for j,k in enumerate((1,2)):
             row = 873+37*j
-            text(b,f"%{round(100*ball.share(k))}" if played else "--",1690,row,20,WHITE,True,"right")
-            text(b,ball.passes[k],1752,row,20,WHITE,True,"right")
-            text(b,ball.turnovers[k],1862,row,20,WHITE,True,"right")
+            text(b,f"%{round(100*ball.share(k))}" if played else "--",1690,row,20,INK,True,"right")
+            text(b,ball.passes[k],1752,row,20,INK,True,"right")
+            text(b,ball.turnovers[k],1862,row,20,INK,True,"right")
         recent = [e for e in ball.events if e["frame"]<=n and n-e["frame"]<4*self.fps]
         if recent:
             e = recent[-1]

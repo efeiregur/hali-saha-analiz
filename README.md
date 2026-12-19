@@ -6,13 +6,13 @@ Tek kameradan çekilmiş bir videoda oyuncuları ve topu izler. Sabit kamera iç
 
 Analiz videosu: oyuncular takım renkleri ve numaralarıyla, top sarı halkayla işaretlenir. Sağda 2D taktik görünüm ve topa sahiplik paneli yer alır.
 
-![Analiz videosu](output_videos/ornekler/analiz_videosu.jpg)
+![Analiz videosu](output_videos/ornekler/analiz_videosu_v3.jpg)
 
 Maç raporu: video, konum yoğunluğu, top takibi, sahiplik, pas ve top kaybı olayları ile oyuncu tablosu.
 
-![Maç raporu](output_videos/ornekler/rapor_v2.jpg)
+![Maç raporu](output_videos/ornekler/rapor_v3.jpg)
 
-![Sahiplik ve olaylar](output_videos/ornekler/sahiplik_olaylar_v2.jpg)
+![Sahiplik ve olaylar](output_videos/ornekler/sahiplik_olaylar_v3.jpg)
 
 Kontrol paneli: köşeleri görünmeyen kameralarda saha sınırı ve referans noktaları elle işaretlenir. Beyaz kesikli çizgiler hesaplanan sahayı gösterir.
 
