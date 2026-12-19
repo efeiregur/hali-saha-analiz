@@ -45,7 +45,7 @@ select,button{font:inherit;color:var(--ink);border:1px solid #b9bdb6;border-radi
 select:hover,button:hover{border-color:var(--ink)}
 select{width:100%;margin-bottom:14px}
 #heat{width:100%;display:block;border-radius:2px}
-#scale{height:6px;border-radius:1px;background:linear-gradient(90deg,#f7f8f5,#ffec99 18%,#ffb830 45%,#e85d20 72%,#a3191e);margin-top:14px;border:1px solid var(--rule)}
+#scale{height:6px;border-radius:1px;background:linear-gradient(90deg,#3f9440,#ffec99 18%,#ffb830 45%,#e85d20 72%,#a3191e);margin-top:14px;border:1px solid var(--rule)}
 .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--ink3)}
 p{margin:10px 0 0;color:var(--ink2);font-size:14px;max-width:72ch}
 .lower{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:28px}
@@ -157,9 +157,11 @@ for(const t of list){
  swatch(make('td',names[t.team],tr),t.team);
  for(const value of [t.first.toFixed(1)+' sn',seconds(t.frames),seconds(t.near),t.touches??0,t.passes??0,t.lost??0,t.distance_m===null?'—':t.distance_m.toFixed(1)+' m'])make('td',value,tr);
 }
-const PITCH=[247,248,245], RAMP=[[255,236,153],[255,184,48],[232,93,32],[163,25,30]];
+const TURF=[[47,125,50],[63,148,64]], RAMP=[[255,236,153],[255,184,48],[232,93,32],[163,25,30]];
+const turf=y=>TURF[Math.floor(y*12/800)%2];
+function grass(ctx){for(let i=0;i<12;i++){ctx.fillStyle='rgb('+TURF[i%2]+')';ctx.fillRect(0,Math.floor(i*800/12),480,Math.ceil(800/12)+1)}}
 function lines(ctx){
- ctx.strokeStyle='rgba(21,23,26,.55)';ctx.lineWidth=3;
+ ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;
  ctx.strokeRect(2,2,476,796);ctx.beginPath();ctx.moveTo(2,400);ctx.lineTo(478,400);ctx.stroke();
  ctx.beginPath();ctx.arc(240,400,62,0,Math.PI*2);ctx.stroke();
  for(const y of [2,798]){const dir=y===2?1:-1;ctx.strokeRect(110,y,260,dir*116);ctx.strokeRect(174,y,132,dir*44)}
@@ -171,9 +173,9 @@ function draw(){
  for(const t of list)if(val==='all'||val==='t'+t.team||val==='p'+t.id)
    for(const [i,n] of Object.entries(t.zones))cells[Number(i)]+=n;
  const peak=Math.max(...cells);
- ctx.fillStyle='rgb('+PITCH+')';ctx.fillRect(0,0,480,800);
+ grass(ctx);
  if(!peak){
-   lines(ctx);ctx.fillStyle='#474c52';ctx.font='600 26px Archivo, "Segoe UI", sans-serif';ctx.textAlign='center';
+   lines(ctx);ctx.fillStyle='#ffffff';ctx.font='600 26px Archivo, "Segoe UI", sans-serif';ctx.textAlign='center';
    ctx.fillText(d.calibrated?'Konum verisi yok':'Kalibrasyon gerekli',240,470);
    return;
  }
@@ -189,8 +191,8 @@ function draw(){
  ctx.globalCompositeOperation='source-over';
  const img=ctx.getImageData(0,0,480,800),a=img.data;
  for(let i=0;i<a.length;i+=4){
-   const v=a[i]/255, alpha=Math.min(1,v*2.2), s=Math.min(2.999,v*3), j=Math.floor(s), f=s-j;
-   for(let c=0;c<3;c++){const col=RAMP[j][c]+f*(RAMP[j+1][c]-RAMP[j][c]);a[i+c]=PITCH[c]*(1-alpha)+col*alpha}
+   const v=a[i]/255, alpha=Math.min(.92,v*2.2), s=Math.min(2.999,v*3), j=Math.floor(s), f=s-j, bg=turf(Math.floor(i/4/480));
+   for(let c=0;c<3;c++){const col=RAMP[j][c]+f*(RAMP[j+1][c]-RAMP[j][c]);a[i+c]=bg[c]*(1-alpha)+col*alpha}
  }
  ctx.putImageData(img,0,0);lines(ctx);
 }

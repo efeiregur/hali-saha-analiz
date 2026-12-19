@@ -64,8 +64,11 @@ def panel(im, x, y, w, h, color, top=4):
 def pitch(im):
     x,y,w,h = MAP
     mid = (x+w//2,y+h//2)
-    ink = (150, 158, 152)
-    cv2.rectangle(im, (x,y), (x+w,y+h), (236, 240, 238), -1)
+    ink = (236, 244, 238)
+    # Mowed turf: dark and light green bands like the real pitch.
+    for i in range(12):
+        cv2.rectangle(im, (x,y+h*i//12), (x+w,y+h*(i+1)//12),
+                      [(50,125,47),(64,148,63)][i%2], -1)
     cv2.rectangle(im, (x,y),(x+w,y+h),ink,2,AA)
     cv2.line(im,(x,mid[1]),(x+w,mid[1]),ink,2,AA)
     cv2.circle(im,mid,44,ink,2,AA)

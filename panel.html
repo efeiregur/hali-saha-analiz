@@ -106,8 +106,9 @@ function resetManual(){step='roi';roi=[];refs=[];pending=null;lines=[];fit=null}
 function dot(c,x,y,r,fill,label){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke();
  if(label!==undefined){c.fillStyle=INK;c.font='700 '+Math.round(r*1.2)+'px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText(label,x,y+1)}}
 function drawMini(){
- mctx.fillStyle='#eef0ec';mctx.fillRect(0,0,mini.width,mini.height);
- mctx.strokeStyle='#8f958d';mctx.lineWidth=1.5;mctx.strokeRect(M.x,M.y,M.w,M.h);
+ mctx.fillStyle='#2a6e2d';mctx.fillRect(0,0,mini.width,mini.height);
+ for(let i=0;i<10;i++){mctx.fillStyle=i%2?'#3f9440':'#2f7d32';mctx.fillRect(M.x,M.y+i*M.h/10,M.w,M.h/10+1)}
+ mctx.strokeStyle='rgba(255,255,255,.9)';mctx.lineWidth=1.5;mctx.strokeRect(M.x,M.y,M.w,M.h);
  mctx.beginPath();mctx.moveTo(M.x,M.y+M.h/2);mctx.lineTo(M.x+M.w,M.y+M.h/2);mctx.stroke();
  mctx.beginPath();mctx.arc(M.x+M.w/2,M.y+M.h/2,26,0,Math.PI*2);mctx.stroke();
  for(const y of [M.y,M.y+M.h]){mctx.strokeRect(M.x+M.w*.3,y,M.w*.4,y===M.y?34:-34)}
