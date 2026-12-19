@@ -10,13 +10,13 @@ Analiz videosu: oyuncular takım renkleri ve numaralarıyla, top sarı halkayla 
 
 Maç raporu: video, konum yoğunluğu, top takibi, sahiplik, pas ve top kaybı olayları ile oyuncu tablosu.
 
-![Maç raporu](output_videos/ornekler/rapor.jpg)
+![Maç raporu](output_videos/ornekler/rapor_v2.jpg)
 
-![Sahiplik ve olaylar](output_videos/ornekler/sahiplik_olaylar.jpg)
+![Sahiplik ve olaylar](output_videos/ornekler/sahiplik_olaylar_v2.jpg)
 
 Kontrol paneli: köşeleri görünmeyen kameralarda saha sınırı ve referans noktaları elle işaretlenir. Beyaz kesikli çizgiler hesaplanan sahayı gösterir.
 
-![Kontrol paneli](output_videos/ornekler/panel_kalibrasyon.jpg)
+![Kontrol paneli](output_videos/ornekler/panel_kalibrasyon_v2.jpg)
 
 ## Kurulum (Windows)
 
