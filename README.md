@@ -49,6 +49,30 @@ Kendi modelini kullanacaksan sınıflar `player` ve `ball` olarak adlandırılma
 
 Önceki analizler `output_videos/` klasöründe tutulur. Hepsinin listesi için paneldeki **Maç raporları** düğmesini kullan ya da `output_videos/raporlar.html` dosyasını aç. Panel yalnızca kendi bilgisayarında çalışır ve videolar hiçbir dış servise yüklenmez.
 
+## Proje yapısı
+
+| Yol | İçerik |
+| --- | --- |
+| `main.py` | Komut satırından analiz |
+| `panel.py`, `panel.html` | Yerel kontrol paneli (Baslat.cmd bunu açar) |
+| `report.html` | Her analizde üretilen rapor sayfasının şablonu |
+| `cameras.json` | Kayıtlı kamera ve saha profilleri |
+| `halisaha/detection.py` | YOLO tespiti, oyuncu ve top adaylarını ayıklama |
+| `halisaha/tracking.py` | Oyuncu ve top takibi |
+| `halisaha/roster.py` | 7'ye 7 kadro ve numara ataması |
+| `halisaha/smoothing.py` | Konum yumuşatma ve takip onarımı |
+| `halisaha/teams.py` | Yelek rengine göre takım ayrımı |
+| `halisaha/pitch.py` | Kamera görüntüsünden 2D sahaya dönüşüm ve kalibrasyon |
+| `halisaha/possession.py` | Topa sahiplik, pas ve top kaybı |
+| `halisaha/motion.py` | Hız ve mesafe |
+| `halisaha/stats.py` | CSV, özet ve rapor üretimi |
+| `halisaha/overlay.py` | Analiz videosundaki çizimler ve paneller |
+| `halisaha/video.py` | Video yazma |
+| `halisaha/catalog.py` | Tüm maç raporlarının listesi |
+| `data_prep/` | Veri seti hazırlama ve ön etiketleme betikleri |
+| `training/` | Colab eğitim defterleri |
+| `tests.py` | Birim testleri |
+
 ## Komut satırı
 
 Proje kökünde PowerShell ile çalıştır. `-i` ile video dosyasını veya dosya adının sonundaki kodu ver. Aşağıdaki kodlar örnektir. `--list` kendi videolarının kodlarını gösterir. Video verilmezse örnek klip (kodu 23911040) klasördeyse o, yoksa en küçük MP4 seçilir.
@@ -59,7 +83,7 @@ Proje kökünde PowerShell ile çalıştır. `-i` ile video dosyasını veya dos
 .\.venv\Scripts\python.exe main.py -i 23911040 --start 9 --seconds 6 --imgsz 960
 .\.venv\Scripts\python.exe main.py -i mac1 --seconds 5 --no-map
 .\.venv\Scripts\python.exe main.py -i mac2 --seconds 5 --bib green
-.\.venv\Scripts\python.exe catalog.py
+.\.venv\Scripts\python.exe -m halisaha.catalog
 ```
 
 - `--input` dosya yolu veya video kodu kabul eder. `--output` yeni bir klasör belirtir. Önceki analizler korunur.
@@ -70,14 +94,14 @@ Proje kökünde PowerShell ile çalıştır. `-i` ile video dosyasını veya dos
 
 ## Kamera kalibrasyonu
 
-calibrations.json dosyasında sekiz kısa klip ve mac2 için yaklaşık profiller bulunur. Profil seçimi dosya adının sonundaki koda bağlıdır. Sabit görüntüde değişen kamera açısı, kırpma veya yakınlaştırma, eski profili geçersiz kılar. mac1 hareketli yayın olduğu için varsayılan harita kapalıdır. Kamera hareketi otomatik algılanmaz.
+cameras.json dosyasında sekiz kısa klip ve mac2 için yaklaşık profiller bulunur. Profil seçimi dosya adının sonundaki koda bağlıdır. Sabit görüntüde değişen kamera açısı, kırpma veya yakınlaştırma, eski profili geçersiz kılar. mac1 hareketli yayın olduğu için varsayılan harita kapalıdır. Kamera hareketi otomatik algılanmaz.
 
 Yeni bir sabit kamerada panelden **Sahayı elle işaretle** seçeneğini kullan. Köşelerin hepsinin görünmesi gerekmez.
 
 1. Sahanın görünen sınırına sırayla istediğin kadar nokta koy. Saha kadrajdan taşıyorsa görüntünün kenarına da nokta koy. Sonra **Sınır tamam** düğmesine bas.
 2. Videoda bilinen bir saha noktasına tıkla, ardından küçük sahada bu noktanın karşılığını seç. Seçilebilecek noktalar dört köşe, orta çizginin iki ucu, orta nokta ve iki kalenin ortası. Üst kale, videoda uzakta kalan kaledir.
 3. Üçü aynı çizgide olmayan en az 4 nokta gerekir. 5 veya daha fazla nokta seçilirse lens bükülmesi, 6 veya daha fazla noktada lens merkezi de otomatik hesaplanır. Önizlemedeki beyaz kesikli çizgiler hesaplanan sahayı gösterir. Videodaki çizgilerle örtüşmüyorsa **Geri al** ile yanlış noktayı kaldır.
-4. **Bu kamera için kaydet** işaretliyse profil, video kodunun altında calibrations.json dosyasına yazılır. Aynı kodlu video sonraki analizlerde bu profili otomatik kullanır.
+4. **Bu kamera için kaydet** işaretliyse profil, video kodunun altında cameras.json dosyasına yazılır. Aynı kodlu video sonraki analizlerde bu profili otomatik kullanır.
 
 Komut satırındaki eski seçim ekranı yalnızca dört köşe görünen kameralar içindir:
 
@@ -128,9 +152,9 @@ En çok oyuncunun net biçimde ayrıldığı kareden başlayarak ileri ve geri e
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest -v
-.\.venv\Scripts\python.exe yolo_inference.py --input 23911040 --frame 360   # kodu kendi videonla değiştir
+.\.venv\Scripts\python.exe check_frame.py --input 23911040 --frame 360   # kodu kendi videonla değiştir
 ```
 
 Testler model dosyası olmadan FPS korunumunu, sınıf sırasını, saha dönüşümünü, takip kayıplarını, takım rengi kararlılığını, konum süzgecini ve iptal işlemini sınar.
 
-scripts klasöründeki veri hazırlama betikleri ön etiket üretir. v3 ve v3b aynı görüntüleri kullanır. İlkinde sınıf 0 oyuncu, ikincisinde sınıf 0 toptur. Eğitimden önce etiketleri insan gözüyle kontrol et ve aynı maçtan kareleri tek bir bölmede tut. Hazırlık YAML dosyalarında train ile val aynı klasöre işaret edebildiği için doğrudan performans ölçümü yapma.
+data_prep klasöründeki veri hazırlama betikleri ön etiket üretir. v3 ve v3b aynı görüntüleri kullanır. İlkinde sınıf 0 oyuncu, ikincisinde sınıf 0 toptur. Eğitimden önce etiketleri insan gözüyle kontrol et ve aynı maçtan kareleri tek bir bölmede tut. Hazırlık YAML dosyalarında train ile val aynı klasöre işaret edebildiği için doğrudan performans ölçümü yapma.

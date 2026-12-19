@@ -1,7 +1,7 @@
 """Translate detector class *names*, not class IDs, into tracking inputs."""
 import numpy as np
 
-from .tracker import Ball, Person, foot, duplicate
+from .tracking import Ball, Person, foot, duplicate
 
 
 def extract(frame, boxes, names, pitch, teams, ball_conf=.09):

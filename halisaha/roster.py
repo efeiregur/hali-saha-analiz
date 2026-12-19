@@ -5,7 +5,7 @@ from mmap import mmap
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-from .tracker import Label, Observation, duplicate, foot
+from .tracking import Label, Observation, duplicate, foot
 
 SIZE = 7
 PLAYERS = 2 * SIZE

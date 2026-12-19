@@ -28,4 +28,4 @@ models/*
 .env
 *.env
 
-calibrations.tmp
+cameras.tmp

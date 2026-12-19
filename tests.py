@@ -10,23 +10,23 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
-import masaustu
+import panel
 
 import av
 import cv2
 import numpy as np
 
 from main import parser, run
-from trackers.stabilize import MatchLog, smooth, stabilized, correct_occluded_feet
-from trackers.tracker import foot
-from broadcast import Broadcast, screen
-from player_ball_assigner import PlayerBallAssigner, Possession
-from speed_and_distance_estimator import Motion
-from team_assigner import TeamAssigner
-from trackers.detection import extract
-from trackers.roster import Roster, repair_overlaps
-from trackers.tracker import Ball, Identity, Label, Observation, Person, Scene, Tracker
-from view_transformer.view_transformer import ViewTransformer, PRESETS, four_corners, custom_profile, LANDMARKS
+from halisaha.smoothing import MatchLog, smooth, stabilized, correct_occluded_feet
+from halisaha.tracking import foot
+from halisaha.overlay import Broadcast, screen
+from halisaha.possession import PlayerBallAssigner, Possession
+from halisaha.motion import Motion
+from halisaha.teams import TeamAssigner
+from halisaha.detection import extract
+from halisaha.roster import Roster, repair_overlaps
+from halisaha.tracking import Ball, Identity, Label, Observation, Person, Scene, Tracker
+from halisaha.pitch import ViewTransformer, PRESETS, four_corners, custom_profile, LANDMARKS
 
 PROFILE = dict(size=[200,100],roi=[[10,10],[190,10],[190,90],[10,90]],
                anchors=[[10,10,0,0],[190,10,1,0],[190,90,1,1],[10,90,0,1]])
@@ -473,27 +473,27 @@ class PipelineTests(unittest.TestCase):
 
 class ModelSelectionTests(unittest.TestCase):
     def test_choices_and_resolution(self):
-        with tempfile.TemporaryDirectory() as temp, patch.object(masaustu, "ROOT", Path(temp)), patch.object(masaustu, "Thread") as launch:
+        with tempfile.TemporaryDirectory() as temp, patch.object(panel, "ROOT", Path(temp)), patch.object(panel, "Thread") as launch:
             models = Path(temp)/"models"
             models.mkdir()
             (models/"best.pt").touch()
-            self.assertEqual([m["id"] for m in masaustu.available_models()], ["default"])
+            self.assertEqual([m["id"] for m in panel.available_models()], ["default"])
             (models/"PitchVision_V4.pt").touch()
-            self.assertEqual([m["id"] for m in masaustu.available_models()], ["default", "v4"])
+            self.assertEqual([m["id"] for m in panel.available_models()], ["default", "v4"])
             for options, filename, size in [
                 ({}, "best.pt", 960),
                 ({"model":"v4"}, "PitchVision_V4.pt", 1280),
                 ({"model":"v4", "resolution":"960"}, "PitchVision_V4.pt", 960),
             ]:
-                app = masaustu.App()
+                app = panel.App()
                 app.files = [Path("sample.mp4")]
                 app.start({"index":0, **options})
                 args = launch.call_args.kwargs["args"][0]
                 self.assertEqual((args.model, args.imgsz), (models/filename, size))
 
     def test_invalid_or_unavailable_model(self):
-        with tempfile.TemporaryDirectory() as temp, patch.object(masaustu, "ROOT", Path(temp)):
-            app = masaustu.App()
+        with tempfile.TemporaryDirectory() as temp, patch.object(panel, "ROOT", Path(temp)):
+            app = panel.App()
             app.files = [Path("sample.mp4")]
             for model in ["v4", "../best.pt", None, []]:
                 with self.assertRaises(ValueError):
@@ -505,7 +505,7 @@ class ReportServerTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
-        patcher = patch.object(masaustu, "OUTPUT", root)
+        patcher = patch.object(panel, "OUTPUT", root)
         patcher.start()
         self.addCleanup(patcher.stop)
         folder = root/"maç 1"
@@ -513,7 +513,7 @@ class ReportServerTests(unittest.TestCase):
         (folder/"rapor.html").write_bytes(b"report")
         (folder/"analiz.mp4").write_bytes(b"0123456789")
         (folder/"ozet.json").write_text(json.dumps(dict(frames=10,fps=25,duration_s=.4,source="sample.mp4")))
-        http = masaustu.server()
+        http = panel.server()
         self.addCleanup(http.server_close)
         threading.Thread(target=http.serve_forever, kwargs={"poll_interval":.05}, daemon=True).start()
         self.addCleanup(http.shutdown)
@@ -524,7 +524,7 @@ class ReportServerTests(unittest.TestCase):
 
     def test_direct_links_after_restart(self):
         with urlopen(self.base+"models",timeout=3) as r:
-            self.assertEqual(json.load(r),masaustu.available_models())
+            self.assertEqual(json.load(r),panel.available_models())
         with urlopen(self.base+self.report,timeout=3) as r:
             self.assertEqual(r.read(),b"report")
         with urlopen(self.base+"outputs/raporlar.html",timeout=3) as r:

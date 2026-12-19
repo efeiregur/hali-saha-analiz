@@ -6,7 +6,7 @@ import json
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter, minimum_filter1d
 
-from .tracker import Ball, Label, Observation, Scene, foot
+from .tracking import Ball, Label, Observation, Scene, foot
 
 
 class MatchLog:

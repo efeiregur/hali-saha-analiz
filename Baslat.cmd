@@ -10,5 +10,5 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-".venv\Scripts\python.exe" -X utf8 -B masaustu.py
+".venv\Scripts\python.exe" -X utf8 -B panel.py
 if errorlevel 1 pause

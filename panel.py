@@ -9,10 +9,10 @@ import webbrowser
 
 import cv2
 
-from catalog import catalog, ROOT as OUTPUT
+from halisaha.catalog import catalog, ROOT as OUTPUT
 from main import INPUT, ROOT, parser, run
-from team_assigner.team_assigner import BIBS
-from view_transformer.view_transformer import PRESETS, ViewTransformer, custom_profile, load_profile
+from halisaha.teams import BIBS
+from halisaha.pitch import PRESETS, ViewTransformer, custom_profile, load_profile
 
 
 MODELS = {
@@ -100,7 +100,7 @@ class App:
         return {"lines": view.lines(), "radial": profile["radial"], "residual": profile["residual"]}
 
     def save(self, index, profile):
-        """Remember a manual calibration for this clip code in calibrations.json."""
+        """Remember a manual calibration for this clip code in cameras.json."""
         code = self.files[index].stem.split("-")[-1]
         profiles = json.loads(PRESETS.read_text(encoding="utf-8-sig"))
         profiles[code] = {k: v for k, v in profile.items() if k != "residual"}

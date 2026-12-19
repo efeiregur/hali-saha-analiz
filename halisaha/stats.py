@@ -4,9 +4,9 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from player_ball_assigner import PlayerBallAssigner, Possession
-from speed_and_distance_estimator import Motion
-from trackers.tracker import foot
+from .possession import PlayerBallAssigner, Possession
+from .motion import Motion
+from .tracking import foot
 
 
 def coords(point):
@@ -108,6 +108,6 @@ class Analytics:
                     pitch_m=self.dimensions, calibrated=self.pitch.enabled, **metadata)
         summary = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)
         (self.folder/"ozet.json").write_text(summary, encoding="utf-8")
-        template = Path(__file__).with_name("report.html").read_text(encoding="utf-8")
+        template = (Path(__file__).resolve().parents[1]/"report.html").read_text(encoding="utf-8")
         html = template.replace("__MATCH_DATA__", summary.replace("<", r"\u003c"))
         (self.folder/"rapor.html").write_text(html, encoding="utf-8")

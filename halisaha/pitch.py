@@ -5,7 +5,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-PRESETS = Path(__file__).resolve().parents[1] / "calibrations.json"
+PRESETS = Path(__file__).resolve().parents[1] / "cameras.json"
 
 
 def load_profile(video, calibration=None):

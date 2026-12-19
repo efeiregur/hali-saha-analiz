@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from urllib.parse import quote
 
-ROOT = Path(__file__).resolve().parent / "output_videos"
+ROOT = Path(__file__).resolve().parents[1] / "output_videos"
 HEADER = """<!doctype html><html lang="tr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Halı Saha Analiz · Maçlar</title>
 <style>

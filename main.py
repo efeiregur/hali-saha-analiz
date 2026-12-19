@@ -12,15 +12,15 @@ os.environ.setdefault("YOLO_AUTOINSTALL", "false")
 
 import cv2
 
-from analytics_match import Analytics
-from broadcast import Broadcast
-from team_assigner.team_assigner import BIBS, TeamAssigner
-from trackers.detection import Detector, extract
-from trackers.tracker import Tracker
-from trackers.roster import Roster
-from trackers.stabilize import MatchLog, stabilized
-from utils.video_utils import VideoWriter
-from view_transformer.view_transformer import ViewTransformer, calibrate, load_profile
+from halisaha.stats import Analytics
+from halisaha.overlay import Broadcast
+from halisaha.teams import BIBS, TeamAssigner
+from halisaha.detection import Detector, extract
+from halisaha.tracking import Tracker
+from halisaha.roster import Roster
+from halisaha.smoothing import MatchLog, stabilized
+from halisaha.video import VideoWriter
+from halisaha.pitch import ViewTransformer, calibrate, load_profile
 
 
 ROOT = Path(__file__).resolve().parent
