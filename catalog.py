@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent / "output_videos"
 HEADER = """<!doctype html><html lang="tr"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>PitchVision · Maçlar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Halı Saha Analiz · Maçlar</title>
 <style>
 *{box-sizing:border-box}body{max-width:1540px;margin:auto;background:#0b121b;color:#f5faff;padding:30px 4vw;font:16px/1.4 "Segoe UI",Arial,sans-serif}
 header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #283845;padding-bottom:22px}
@@ -18,7 +18,7 @@ article:hover{border-color:#57f5b0}img{width:100%;display:block;aspect-ratio:16/
 a{color:inherit;text-decoration:none}section,footer{padding:14px 19px}section b{font-size:20px}footer{border-top:1px solid #263847;color:#57f5b0;font-size:15px}
 footer a:last-child{color:#b9cfda}a:hover{text-decoration:underline}article small{display:block;margin-top:5px}section div:last-child{white-space:nowrap}
 </style>
-<header><b><i></i>PitchVision</b><small>Halı saha analizi</small></header>"""
+<header><b><i></i>Halı Saha Analiz</b></header>"""
 
 
 def catalog(root=ROOT):

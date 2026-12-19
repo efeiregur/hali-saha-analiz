@@ -18,8 +18,7 @@ dataset/
 runs/
 output_videos/*
 !output_videos/.gitkeep
-!output_videos/screenshot.png
-!output_videos/cropped_image.jpg
+!output_videos/ornekler/
 input_videos/*
 !input_videos/put_input_video_here.txt
 models/*

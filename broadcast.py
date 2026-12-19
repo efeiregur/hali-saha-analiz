@@ -102,10 +102,11 @@ class Broadcast:
         self.base = b = np.full((1080,1920,3), BG, np.uint8)
         for i in (0,19):
             cv2.fillConvexPoly(b, np.int32([[30+i,66],[47+i,29],[60+i,29],[43+i,66]]), MINT, AA)
-        text(b,"PitchVision",92,47,36,WHITE,True)
-        cv2.line(b,(321,29),(321,67),EDGE,2)
+        text(b,"Halı Saha Analiz",92,47,36,WHITE,True)
+        edge = 92 + label_mask("Halı Saha Analiz",36,True).shape[1] + 26
+        cv2.line(b,(edge,29),(edge,67),EDGE,2)
         title = profile.get("name","Sabit kamera") if profile else "Kamera"
-        text(b, title[:32], 349,48,24,DIM,True)
+        text(b, title[:32], edge+28,48,24,DIM,True)
         text(b,"MAÇ ANALİZİ", 1410,48,19,MINT,True)
         panel(b,1570,19,322,57,PANEL)
         panel(b,1492,96,400,643,PANEL,16)

@@ -1,6 +1,22 @@
-# PitchVision · Halı saha analizi
+# Halı Saha Analiz
 
 Tek kameradan çekilmiş bir videoda oyuncuları ve topu izler. Sabit kamera için saha sınırını tanımladığında oyuncuların ayak noktalarını 2D haritaya taşır. Çıktıda maç videosu, ısı haritası, takip tablosu ve top kayıtları birlikte yer alır.
+
+## Örnek çıktılar
+
+Analiz videosu: oyuncular takım renkleri ve numaralarıyla, top sarı halkayla işaretlenir. Sağda 2D taktik görünüm ve topa sahiplik paneli yer alır.
+
+![Analiz videosu](output_videos/ornekler/analiz_videosu.jpg)
+
+Maç raporu: video, konum yoğunluğu, top takibi, sahiplik, pas ve top kaybı olayları ile oyuncu tablosu.
+
+![Maç raporu](output_videos/ornekler/rapor.jpg)
+
+![Sahiplik ve olaylar](output_videos/ornekler/sahiplik_olaylar.jpg)
+
+Kontrol paneli: köşeleri görünmeyen kameralarda saha sınırı ve referans noktaları elle işaretlenir. Beyaz kesikli çizgiler hesaplanan sahayı gösterir.
+
+![Kontrol paneli](output_videos/ornekler/panel_kalibrasyon.jpg)
 
 ## Kurulum (Windows)
 
@@ -24,7 +40,7 @@ Kendi modelini kullanacaksan sınıflar `player` ve `ball` olarak adlandırılma
 
 **Baslat.cmd** dosyasına çift tıkla. Yerel kontrol paneli tarayıcıda açılır ve terminal penceresi açık kaldığı sürece çalışır. Tarayıcı açılmazsa terminalde görünen adresi kopyalayıp tarayıcıya yapıştır. İşin bitince terminalde Ctrl+C ile kapat.
 
-1. Listeden videoyu ve tespit modelini seç. PitchVision V4 seçilirse model girişi 1280 olur. Videonun kamera profili varsa saha sınırı yeşil çizgiyle gösterilir. Profili yoksa **Sahayı elle işaretle** ile tanımla (bkz. Kamera kalibrasyonu).
+1. Listeden videoyu ve tespit modelini seç. V4 modeli (PitchVision_V4.pt) seçilirse model girişi 1280 olur. Videonun kamera profili varsa saha sınırı yeşil çizgiyle gösterilir. Profili yoksa **Sahayı elle işaretle** ile tanımla (bkz. Kamera kalibrasyonu).
 2. Uzun kayıtlarda önce ilk 5 saniyeyi dene.
 3. **Analizi başlat** düğmesine bas. İşlem bitince **Son raporu aç** veya **Videoyu izle** bağlantısına tıkla.
 4. Rapor tablosunda bir oyuncu numarası seçince video o oyuncunun ilk göründüğü ana gider ve konumları ısı haritasında gösterilir.

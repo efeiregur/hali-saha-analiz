@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title PitchVision
+title Hali Saha Analiz
 echo Hazir mac videosu icin IZLE.html dosyasina cift tikla.
 echo Yeni analiz paneli aciliyor. Bu pencereyi acik tut.
 echo Tarayici acilmazsa asagidaki http adresini kopyalayip tarayiciya yapistir.

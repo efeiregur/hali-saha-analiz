@@ -1,4 +1,4 @@
-"""PitchVision. One camera, bounded memory, no precomputed match stubs."""
+"""Halı Saha Analiz. One camera, bounded memory, no precomputed match stubs."""
 import argparse
 import math
 import os
@@ -44,7 +44,7 @@ def resolve_video(value):
 
 
 def parser():
-    p = argparse.ArgumentParser(description="PitchVision • Halı saha maç analizi")
+    p = argparse.ArgumentParser(description="Halı Saha Analiz • maç analizi")
     p.add_argument("--list", action="store_true", help="Video kodlarını ve kayıtlı kameraları göster")
     p.add_argument("--input", "-i", help="MP4 dosyası veya --list çıktısındaki kod")
     p.add_argument("--output", "-o", type=Path, help="Yeni çıktı klasörü")

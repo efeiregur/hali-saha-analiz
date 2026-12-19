@@ -17,7 +17,7 @@ from view_transformer.view_transformer import PRESETS, ViewTransformer, custom_p
 
 MODELS = {
     "default": ("best.pt", "Mevcut model (best.pt)", 960),
-    "v4": ("PitchVision_V4.pt", "PitchVision V4", 1280),
+    "v4": ("PitchVision_V4.pt", "V4 modeli (PitchVision_V4.pt)", 1280),
 }
 
 
@@ -254,7 +254,7 @@ if __name__=="__main__":
     cv2.setNumThreads(2)
     with server() as http:
         url=f"http://127.0.0.1:{http.server_port}"+http.app.token
-        print("PitchVision",url,"\nKapatmak için Ctrl+C",flush=True)
+        print("Halı Saha Analiz",url,"\nKapatmak için Ctrl+C",flush=True)
         webbrowser.open(url)
         try:
             http.serve_forever()

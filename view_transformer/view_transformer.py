@@ -177,7 +177,7 @@ def calibrate(frame, output):
     w = min(1100, frame.shape[1])
     h = round(w*frame.shape[0]/frame.shape[1])
     preview = cv2.resize(frame,(w,h))
-    window = "PitchVision - Kalibrasyon"
+    window = "Hali Saha Analiz - Kalibrasyon"
     points = []
 
     def click(event, x, y, flags, params):
