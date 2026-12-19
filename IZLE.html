@@ -1,0 +1,59 @@
+<!doctype html><html lang="tr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PitchVision · Maçı izle</title>
+<style>
+*{box-sizing:border-box}body{background:#0b121b;color:#f5faff;max-width:1260px;margin:auto;padding:20px 4vw;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+header,nav,section{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}header{margin-bottom:16px}b{font-size:24px;letter-spacing:-1px}i{display:inline-block;width:9px;height:23px;background:#57f5b0;transform:skew(-23deg);box-shadow:13px 0 #57f5b0;margin:0 26px 0 7px;vertical-align:-2px}
+video{display:block;width:100%;max-height:72vh;aspect-ratio:16/9;background:#05090e;border-radius:12px}
+a{text-decoration:none;color:#80f8c3;font-weight:600}a:hover{text-decoration:underline}nav a:first-child{color:#0b121b;background:#57f5b0;padding:9px 15px;border-radius:9px}h1{font-size:21px;margin:0}section{margin-top:18px}p{color:#b1c4d6}#warning{color:#ffda71}
+button{font:inherit;border:1px solid #405769;background:#152330;color:white;padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:600}button[aria-pressed=true],#play{background:#57f5b0;color:#0b121b;border-color:#57f5b0}
+.stage{position:relative}#play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:19px;box-shadow:0 2px 22px #08131d;width:max-content}
+#status{font-variant-numeric:tabular-nums;color:#b1c4d6;margin-left:auto}section{margin:14px 0}
+</style>
+<header><b><i></i>PitchVision</b><a href="output_videos/raporlar.html">Tüm maçları gör →</a></header>
+<section><button id="lineup" aria-pressed="true">7’ye 7 · V4</button><button id="analysis" aria-pressed="false">Önceki analiz</button><button id="compare" aria-pressed="false">Eski haritaları karşılaştır</button><span id="status" role="status">Video hazırlanıyor…</span></section>
+<div class="stage">
+<video controls playsinline muted preload="auto" poster="output_videos/23911040_7v7/onizleme.jpg"></video>
+<button id="play">▶ Videoyu oynat</button>
+</div>
+<section><h1>Saha 2 · 30 saniye</h1><nav><a id="report" href="output_videos/23911040_7v7/rapor.html">Isı haritası ve rapor</a><a id="file" download>MP4'ü indir</a></nav></section>
+<p id="warning" hidden>Video bu tarayıcıda açılamadı. Bilgisayarındaki AIproje klasöründe OYNAT.cmd dosyasına çift tıkla.</p>
+<script>
+const v=document.querySelector("video"), el=id=>document.getElementById(id);
+let base,webm;
+function info(msg){el("status").textContent=msg}
+function start(){
+ const here=v.src;
+ v.play().catch(err=>{
+  if(here!==v.src||err.name==="AbortError"||v.error)return;
+  el("play").hidden=false;
+  info("Oynat düğmesine bas");
+ });
+}
+function loadClip(mode){
+ for(const id of ["lineup","analysis","compare"])el(id).setAttribute("aria-pressed",mode===id);
+ el("warning").hidden=true;
+ el("play").hidden=false;
+ info("Video hazırlanıyor…");
+ const folder=mode==="lineup"?"output_videos/23911040_7v7/":"output_videos/Saha2-Stabil/";
+ v.poster=folder+"onizleme.jpg";
+ el("report").href=folder+"rapor.html";
+ base=folder+(mode==="compare"?"karsilastirma":"analiz");
+ el("file").href=base+".mp4";
+ webm=!v.canPlayType('video/mp4; codecs="avc1.640028"')&&!!v.canPlayType('video/webm; codecs="vp8"');
+ v.src=base+(webm?".webm":".mp4");
+ start();
+}
+let retry=false;
+v.onerror=()=>{
+ if(!retry){retry=true;webm=!webm;v.src=base+(webm?".webm":".mp4");start();return}
+ el("warning").hidden=false;el("play").hidden=true;info("Video açılamadı");
+};
+v.onplaying=()=>{el("play").hidden=true;info("Oynatılıyor")};
+v.onpause=()=>{if(!v.error){el("play").hidden=false;info("Duraklatıldı")}};
+v.onended=()=>{info("Video bitti");el("play").textContent="▶ Yeniden oynat";el("play").hidden=false};
+el("play").onclick=start;
+function choose(mode){retry=false;el("play").textContent="▶ Videoyu oynat";loadClip(mode)}
+for(const id of ["lineup","analysis","compare"])el(id).onclick=()=>choose(id);
+choose(location.hash==="#karsilastirma"?"compare":"lineup");
+</script></html>

@@ -1,0 +1,9 @@
+# Python 3.11+ (Windows üzerinde 3.13 ile denendi)
+ultralytics>=8.4,<9
+torch>=2.2
+torchvision>=0.17
+opencv-python>=4.10,<6
+numpy>=1.26,<3
+scipy>=1.12,<2
+Pillow>=10,<14
+av>=14,<20

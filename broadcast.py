@@ -1,0 +1,263 @@
+"""1920x1080 single-camera layout. Draw in BGR and keep the camera image intact."""
+from collections import Counter, deque
+from functools import lru_cache
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+BG = (27, 18, 11)
+PANEL = (42, 32, 20)
+WHITE = (252, 250, 245)
+DIM = (190, 174, 151)
+EDGE = (73, 58, 41)
+MINT = (176, 245, 87)
+GOLD = (67, 220, 255)
+COLORS = [WHITE, (78, 77, 255), (255, 205, 73)]
+AA = cv2.LINE_AA
+VIEW = (28, 96, 1440, 888)
+MAP = (1528, 185, 328, 512)
+
+
+@lru_cache(maxsize=40)
+def font(size, bold):
+    for name in (("C:/Windows/Fonts/segoeuib.ttf", "DejaVuSans-Bold.ttf", "Arial Bold.ttf")
+                 if bold else ("C:/Windows/Fonts/segoeui.ttf", "DejaVuSans.ttf", "Arial.ttf")):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            pass
+    return ImageFont.load_default(size)
+
+
+@lru_cache(maxsize=512)
+def label_mask(text, size, bold):
+    face = font(size, bold)
+    x, y, right, bottom = face.getbbox(text)
+    im = Image.new("L", (max(1,right-x+2), max(1,bottom-y+2)))
+    ImageDraw.Draw(im).text((1-x, 1-y), text, font=face, fill=255)
+    return (np.array(im, dtype=np.float32)/255)[:, :, None]
+
+
+def text(im, value, x, y, size=22, color=WHITE, bold=False, anchor="left"):
+    mask = label_mask(str(value), size, bold)
+    h, w = mask.shape[:2]
+    left = int(x-(w if anchor == "right" else w//2 if anchor == "middle" else 0))
+    top = int(y-h//2)
+    if top < 0 or left < 0 or top+h > im.shape[0] or left+w > im.shape[1]:
+        return
+    part = im[top:top+h,left:left+w]
+    part[:] = part*(1-mask) + np.array(color, np.float32)*mask
+
+
+def panel(im, x, y, w, h, color, radius=12):
+    cv2.rectangle(im, (x+radius,y), (x+w-radius,y+h), color, -1)
+    cv2.rectangle(im, (x,y+radius), (x+w,y+h-radius), color, -1)
+    for i in (x+radius,x+w-radius):
+        for j in (y+radius,y+h-radius):
+            cv2.circle(im,(i,j),radius,color,-1,AA)
+
+
+def pitch(im):
+    x,y,w,h = MAP
+    mid = (x+w//2,y+h//2)
+    ink = (144, 168, 101)
+    for i in range(12):
+        cv2.rectangle(im, (x,y+h*i//12), (x+w,y+h*(i+1)//12),
+                      [(70,86,28),(76,93,33)][i%2], -1)
+    cv2.rectangle(im, (x,y),(x+w,y+h),ink,2,AA)
+    cv2.line(im,(x,mid[1]),(x+w,mid[1]),ink,2,AA)
+    cv2.circle(im,mid,44,ink,2,AA)
+    cv2.circle(im,mid,4,ink,-1,AA)
+    for end,sign in [(y,1),(y+h,-1)]:
+        for span,depth in [(92,76),(46,28),(32,-9)]:
+            cv2.rectangle(im,(mid[0]-span,end),(mid[0]+span,end+sign*depth),ink,2,AA)
+        cv2.circle(im,(mid[0],end+sign*52),3,ink,-1,AA)
+        cv2.ellipse(im,(mid[0],end+sign*52),(39,39),0,40*sign,140*sign,ink,2,AA)
+
+
+def stamp(seconds):
+    minutes, secs = divmod(int(seconds),60)
+    return f"{minutes:02}:{secs:02}"
+
+
+def screen(xy):
+    x,y,w,h = MAP
+    return (x + round(w*xy[0]), y + round(h*xy[1]))
+
+
+class Broadcast:
+    def __init__(self, source_size, fps, count, profile, bib, start):
+        self.fps, self.count, self.start = fps, count, start
+        self.bib = bib
+        self.mapped = profile is not None
+        self.trail = {}
+        self.offsets = {}
+        self.ball_path = deque(maxlen=max(2, round(fps*.33)))
+        x,y,w,h = VIEW
+        self.scale = min(w/source_size[0], h/source_size[1])
+        self.size = tuple(round(s*self.scale) for s in source_size)
+        self.x = x+(w-self.size[0])//2
+        self.y = y+(h-self.size[1])//2
+        self.base = b = np.full((1080,1920,3), BG, np.uint8)
+        for i in (0,19):
+            cv2.fillConvexPoly(b, np.int32([[30+i,66],[47+i,29],[60+i,29],[43+i,66]]), MINT, AA)
+        text(b,"PitchVision",92,47,36,WHITE,True)
+        cv2.line(b,(321,29),(321,67),EDGE,2)
+        title = profile.get("name","Sabit kamera") if profile else "Kamera"
+        text(b, title[:32], 349,48,24,DIM,True)
+        text(b,"MAÇ ANALİZİ", 1410,48,19,MINT,True)
+        panel(b,1570,19,322,57,PANEL)
+        panel(b,1492,96,400,643,PANEL,16)
+        text(b,"Taktik görünüm",1520,134,26,WHITE,True)
+        if self.mapped:
+            text(b,"2D",1861,134,20,MINT,True,"right")
+            pitch(b)
+        else:
+            text(b,"Kalibrasyon gerekli",1692,367,25,WHITE,True,"middle")
+            text(b,"Bu açı için saha noktaları",1692,417,21,DIM,False,"middle")
+            text(b,"tanımlanmadı.",1692,448,21,DIM,False,"middle")
+        panel(b,1492,757,400,227,PANEL,16)
+        text(b,"Topa sahiplik",1520,793,24,WHITE,True)
+        for i,(name,c) in enumerate([("Kırmızı",COLORS[1]), ("Mavi",COLORS[2])]):
+            cv2.circle(b,(1531,874+i*37),6,c,-1,AA)
+            text(b,name,1553,873+i*37,20,WHITE)
+        text(b,"PAS",1752,846,14,DIM,True,"right")
+        text(b,"KAYIP",1862,846,14,DIM,True,"right")
+        text(b,"TAKİPTE",32,1033,19,DIM,True)
+        if bib:
+            for k,name in enumerate(["Kırmızı","Mavi"]):
+                cv2.circle(b,(327+k*219,1033),8,COLORS[k+1],-1,AA)
+                text(b,name,350+k*219,1032,22,WHITE,True)
+        cv2.line(b,(1492,1010),(1492,1054),EDGE,2)
+        text(b, "KARE",1520,1033,19,DIM,True)
+        text(b, f"{fps:.2f} fps",1890,1032,21,DIM,False,"right")
+
+    def resize(self, frame):
+        return cv2.resize(frame, self.size, interpolation=cv2.INTER_LINEAR)
+
+    def dot(self, image, xy, color, key, owner, compact=False):
+        radius = (10 if compact else 12) + (2 if key>=100 else 0)
+        if owner:
+            # White, never gold: a gold ring next to the ball reads as a second ball.
+            cv2.circle(image, xy, radius+5, WHITE, 2, AA)
+        cv2.circle(image,xy,radius+2,BG,-1,AA)
+        cv2.circle(image,xy,radius,color,-1,AA)
+        text(image,key,*xy,13 if compact or key>=100 else 15,BG,True,"middle")
+
+    def render(self, image, scene, owner, positions, location, analytics):
+        b = self.base.copy()
+        n = scene.index
+        y,x = self.y,self.x
+        h,w = image.shape[:2]
+        b[y:y+h,x:x+w] = image
+        cam = b[y:y+h,x:x+w]
+        text(b,stamp((n+self.start)/self.fps),1653,47,29,WHITE,True,"middle")
+        text(b,"/",1740,48,25,DIM,False,"middle")
+        text(b,stamp((self.count+self.start)/self.fps) if self.count else "--:--",1812,47,23,DIM,False,"middle")
+        if self.count:
+            cv2.line(b,(28,988),(1468,988),EDGE,4)
+            cv2.line(b,(28,988),(28+min(1440,round((n+1)/self.count*1440)),988),MINT,4)
+        dots, labels = [], []
+        if scene.ball:
+            labels.append(tuple(np.asarray(scene.ball.xy)*self.scale))
+        self.trail = {i:p for i,p in self.trail.items() if i in positions}
+        self.offsets = {i:p for i,p in self.offsets.items() if i in scene.players}
+        for i in sorted(scene.players):
+            p = scene.players[i]
+            color = COLORS[p.identity.team]
+            left,top,right,bottom = p.box*self.scale
+            px, py = round((left+right)/2), round(bottom)
+            half = max(10, min(41,round((right-left)*.61)))
+            axes = (half, max(4,int(half*.31)))
+            if i == owner:
+                # Mark the player in possession at the feet, away from the
+                # number badge, so the badge can't be mistaken for the ball.
+                for c,a in [(BG,7),(WHITE,4)]:
+                    cv2.ellipse(cam,(px,py),(axes[0]+4,axes[1]+2),0,0,360,c,a,AA)
+            for c,a in [(BG,5),(color,3)]:
+                cv2.ellipse(cam,(px,py),axes,0,-38,218,c,a,AA)
+            lx,ly = max(18,min(w-18,px)), min(h-18, py+axes[1]+16)
+            if ly-py<12:
+                ly = max(17, round(top)-16)
+            # Only the camera number may move to avoid another label. Ease
+            # into the new offset and keep the foot marker on the detection.
+            target = np.zeros(2)
+            for sx,sy in ((0,0),(0,31),(30,0),(-30,0),(0,-32)):
+                if (16<lx+sx<w-16 and 16<ly+sy<h-16 and
+                        all(abs(lx+sx-u)>27 or abs(ly+sy-v)>27 for u,v in labels)):
+                    target[:] = sx,sy
+                    break
+            offset = self.offsets.get(i, target)
+            offset = offset + (target-offset)*min(1., 7/self.fps)
+            self.offsets[i] = offset
+            lx = max(17,min(w-17,round(lx+offset[0])))
+            ly = max(17,min(h-17,round(ly+offset[1])))
+            labels.append((lx,ly))
+            self.dot(cam,(lx,ly),color,p.identity.number,False)
+            if positions[i] is None:
+                self.trail.pop(i, None)
+            else:
+                pt = screen(positions[i])
+                path = self.trail.setdefault(i,deque(maxlen=max(2,round(.65*self.fps))))
+                path.append(pt)
+                cv2.polylines(b,[np.int32(path)],False,color,2,AA)
+                dots.append((pt,color,i))
+        # Never displace a player to make room on the map. Use small
+        # centred markers, with the nearest player drawn last in a crowd.
+        for point,color,i in sorted(dots, key=lambda item:item[2]==owner):
+            self.dot(b,point,color,scene.players[i].identity.number,i==owner,compact=True)
+        if scene.ball:
+            bx,by = (np.asarray(scene.ball.xy)*self.scale).round().astype(int)
+            c = GOLD if not scene.ball.inferred else DIM
+            self.ball_path.append((bx, by))
+            if len(self.ball_path)>1:
+                cv2.polylines(cam,[np.int32(self.ball_path)[:-1]],False,c,2,AA)
+            for col,lw in [(BG,5),(c,3)]:
+                cv2.circle(cam,(bx,by),15,col,lw,AA)
+            cv2.fillConvexPoly(cam,np.int32([[bx-7,by-29],[bx+7,by-29],[bx,by-20]]),c,AA)
+            if location is not None:
+                cv2.circle(b,screen(location),7,BG,-1,AA)
+                cv2.circle(b,screen(location),5,c,-1,AA)
+            state = "Top tahmini" if scene.ball.inferred else "Top tespit edildi"
+        else:
+            self.ball_path.clear()
+            state, c = "Top bulunamadı", DIM
+        groups = Counter(p.identity.team for p in scene.players.values())
+        text(b,f"{len(scene.players)} oyuncu",151,1032,23,WHITE,True)
+        if self.bib:
+            for k in (1,2):
+                text(b,groups[k],459+(k-1)*200,1032,23,COLORS[k],True)
+        cv2.circle(b,(1000,1033),7,c,-1,AA)
+        text(b,state,1021,1032,22,c,True)
+        if owner is not None:
+            player = scene.players[owner].identity
+            text(b,f"Topta   #{player.number}",1465,1032,21,COLORS[player.team],True,"right")
+        text(b,f"{n+self.start+1:05d}",1601,1031,23,WHITE,True)
+        ball = analytics.possession
+        cursor = 1522
+        played = ball.frames[1]+ball.frames[2]
+        for k in (1,2):
+            end = cursor + round(ball.frames[k]/max(1,played)*340)
+            if ball.frames[k]:
+                cv2.rectangle(b,(cursor,814),(end,824),COLORS[k],-1)
+            cursor = end
+        if not played:
+            cv2.rectangle(b,(1522,814),(1862,824),EDGE,-1)
+        for j,k in enumerate((1,2)):
+            row = 873+37*j
+            text(b,f"%{round(100*ball.share(k))}" if played else "--",1690,row,20,WHITE,True,"right")
+            text(b,ball.passes[k],1752,row,20,WHITE,True,"right")
+            text(b,ball.turnovers[k],1862,row,20,WHITE,True,"right")
+        recent = [e for e in ball.events if e["frame"]<=n and n-e["frame"]<4*self.fps]
+        if recent:
+            e = recent[-1]
+            when = stamp((e["frame"]+self.start)/self.fps)
+            if e["type"]=="pass":
+                line, color = f"{when}  Pas  #{e['source']} → #{e['target']}", COLORS[e["team"]]
+            else:
+                line, color = f"{when}  Top kaybı  #{e['source']} → #{e['target']}", COLORS[e["target_team"]]
+            text(b,line,1520,947,19,color,True)
+        else:
+            text(b,f"Belirsiz {ball.frames[0]/self.fps:.1f} sn",1520,947,19,DIM)
+        return b

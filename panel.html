@@ -1,0 +1,171 @@
+<!doctype html><html lang="tr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(location.protocol==="file:" && /\/(panel|report)\.html$/i.test(location.pathname))location.replace("IZLE.html")</script>
+<title>PitchVision · Analiz</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1370px;padding:25px 4vw 60px;background:#0b121b;color:#f5faff;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #283845;padding-bottom:22px}
+header b{font-size:25px;letter-spacing:-1px}i{display:inline-block;width:9px;height:23px;background:#57f5b0;transform:skew(-23deg);box-shadow:13px 0 #57f5b0;margin:0 26px 0 7px;vertical-align:-2px}
+small,p,#status{color:#aac0d2}h1{font-size:34px;margin:29px 0 3px;letter-spacing:-1px}p{margin:0 0 20px;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(310px,1fr);gap:24px}
+aside{background:#14202b;border:1px solid #263847;padding:22px;border-radius:16px}
+canvas{width:100%;display:block;background:#0d1821;border-radius:13px;margin:15px 0}
+select,button,a{font:inherit;color:#f5faff;border:1px solid #405467;border-radius:9px;background:#1b2b38;padding:10px;cursor:pointer}
+select{width:100%}label{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
+aside select{margin-bottom:18px}a{text-decoration:none;text-align:center;display:inline-block;box-sizing:border-box}a[hidden]{display:none}button,a{padding:10px 16px;font-weight:600}button:hover{border-color:#57f5b0}#go,#result{background:#57f5b0;color:#0b121b;width:100%;border:0;margin-top:5px}button:disabled,select:disabled{opacity:.65;cursor:default}progress{accent-color:#57f5b0;width:100%;height:12px;margin:14px 0}#status{overflow-wrap:anywhere;font-size:14px}
+@media(max-width:830px){main{grid-template-columns:1fr}header b{font-size:21px}button{padding:8px}}
+</style>
+<header><b><i></i>PitchVision</b><a id="reports" href="outputs/raporlar.html">Maç raporları →</a></header>
+<h1>Yeni analiz</h1><p>Videolar bilgisayarında işlenir. Yeni bir maç eklemek için MP4 dosyasını input_videos klasörüne koyup sayfayı yenile.</p>
+<main><section><label for="video">Maç videosu</label><select id="video"></select>
+<canvas id="field" aria-label="Saha önizlemesi"></canvas>
+<div class="line"><small id="info"></small><span><button id="undo" hidden>Geri al</button> <button id="next" hidden>Sınır tamam →</button></span></div>
+<div id="guide" hidden><div class="line" style="align-items:flex-start;margin-top:14px"><canvas id="mini" width="220" height="340" style="width:220px;margin:0;cursor:pointer" aria-label="Saha noktaları"></canvas>
+<p style="margin:0 0 0 18px">Videoda sahanın görünen bir noktasına tıkla, sonra o noktanın sahadaki yerini soldaki küçük sahadan seç: köşeler, orta çizginin iki ucu, orta nokta veya kale ortaları. Üst kale videoda uzakta kalan kaledir. Üçü aynı çizgi üzerinde olmayan en az 4 nokta gerekli. 5 veya daha fazla nokta seçersen lens bükülmesi de hesaplanır. Beyaz çizgiler hesaplanan sahayı gösterir. Videodaki çizgilerle örtüşüyorsa kalibrasyon doğrudur.</p></div></div></section>
+<aside>
+<label for="view">Saha görünümü</label><select id="view"><option value="auto">Otomatik</option><option value="manual">Sahayı elle işaretle</option><option value="none">Haritayı kapat</option></select>
+<label id="keep" hidden style="font-weight:400;margin:-8px 0 18px"><input type="checkbox" id="save" checked> Bu kamera için kaydet, sonraki analizlerde otomatik kullan</label>
+<label for="bib">Yelek rengi</label><select id="bib"><option value="">Kamera profiline göre</option><option value="yellow">Sarı</option><option value="orange">Turuncu</option><option value="blue">Mavi</option><option value="green">Yeşil</option><option value="red">Kırmızı</option><option value="none">Gruplama kapalı</option></select>
+<label for="roster">Forma numaraları</label><select id="roster"><option value="auto">7'ye 7 · Kaleciler 1</option><option value="off">Serbest takip</option></select>
+<small>7'ye 7 için saha profili ve yelek rengi gerekir. Aksi halde serbest takip kullanılır.</small>
+<label for="seconds">İşlenecek süre</label><select id="seconds"><option value="0">Tüm klip</option><option value="5">İlk 5 saniye</option><option value="15">İlk 15 saniye</option><option value="30">İlk 30 saniye</option></select>
+<label for="model">Tespit modeli</label><select id="model"></select>
+<label for="resolution">Model girişi</label><select id="resolution"><option>640</option><option selected>960</option><option>1280</option></select>
+<button id="go" disabled>Analizi başlat</button><progress id="progress" max="100" value="0"></progress>
+<div id="status" role="status">Video seçimi bekleniyor.</div><a id="result" hidden>Son raporu aç →</a>
+<a id="play" hidden style="width:100%;margin-top:10px">Videoyu izle ▶</a></aside></main>
+<script>
+const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
+let files=[],still=null,busy=false;
+// Manual calibration: step 'roi' outlines the visible pitch, step 'ref' pairs pixels with pitch marks.
+let step='roi',roi=[],refs=[],pending=null,lines=[],fit=null;
+const mini=$('mini'),mctx=mini.getContext('2d'),M={x:20,y:20,w:180,h:300};
+const MARKS=[['far_left',0,0],['far_goal',.5,0],['far_right',1,0],['half_left',0,.5],['center',.5,.5],['half_right',1,.5],['near_left',0,1],['near_goal',.5,1],['near_right',1,1]];
+const NAMES={far_left:'üst sol köşe',far_goal:'üst kale ortası',far_right:'üst sağ köşe',half_left:'orta çizgi sol ucu',center:'orta nokta',half_right:'orta çizgi sağ ucu',near_left:'alt sol köşe',near_goal:'alt kale ortası',near_right:'alt sağ köşe'};
+async function api(route,body){
+ const r=await fetch(route,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+ const data=await r.json();if(data.error)throw Error(data.error);return data
+}
+function error(e){$('status').textContent=e.message}
+function resetManual(){step='roi';roi=[];refs=[];pending=null;lines=[];fit=null}
+function dot(c,x,y,r,fill,label){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();c.strokeStyle='#0b121b';c.lineWidth=2;c.stroke();
+ if(label!==undefined){c.fillStyle='#0b121b';c.font='bold '+Math.round(r*1.2)+'px Segoe UI';c.textAlign='center';c.textBaseline='middle';c.fillText(label,x,y+1)}}
+function drawMini(){
+ mctx.fillStyle='#14412f';mctx.fillRect(0,0,mini.width,mini.height);
+ mctx.strokeStyle='#cfe9dc';mctx.lineWidth=2;mctx.strokeRect(M.x,M.y,M.w,M.h);
+ mctx.beginPath();mctx.moveTo(M.x,M.y+M.h/2);mctx.lineTo(M.x+M.w,M.y+M.h/2);mctx.stroke();
+ mctx.beginPath();mctx.arc(M.x+M.w/2,M.y+M.h/2,26,0,Math.PI*2);mctx.stroke();
+ for(const y of [M.y,M.y+M.h]){mctx.strokeRect(M.x+M.w*.3,y,M.w*.4,y===M.y?34:-34)}
+ for(const [key,u,v] of MARKS){
+  const i=refs.findIndex(r=>r.key===key);
+  dot(mctx,M.x+u*M.w,M.y+v*M.h,i>=0?11:7,i>=0?'#ffd84d':pending?'#ff9d4d':'#9fb3c2',i>=0?i+1:undefined);
+ }
+}
+function draw(){
+ if(!still)return;
+ ctx.drawImage(still,0,0);
+ const view=$('view').value,custom=view==='manual',profile=files[$('video').selectedIndex].profile;
+ $('undo').hidden=!custom;$('next').hidden=!(custom&&step==='roi');$('guide').hidden=!(custom&&step==='ref');$('keep').hidden=!custom;
+ $('next').disabled=roi.length<3;canvas.style.cursor=custom?'crosshair':'default';
+ const active=view==='auto'&&profile;
+ const list=custom?roi:active?profile.roi.map(([x,y])=>[x*canvas.width/profile.size[0],y*canvas.height/profile.size[1]]):[];
+ if(custom&&step==='roi')$('info').textContent=roi.length<3?'1/2 · Sahanın görünen sınırına sırayla tıkla. Saha kadrajdan çıkıyorsa görüntünün kenarına da nokta koy. ('+roi.length+' nokta)':'1/2 · '+roi.length+' nokta. Bitince "Sınır tamam" düğmesine bas.';
+ else if(custom)$('info').textContent=pending?'2/2 · Bu noktanın sahadaki yerini küçük sahadan seç.':
+  refs.length<4?'2/2 · Referans noktası '+refs.length+'/4. Videoda bilinen bir saha noktasına tıkla.':
+  fit?'2/2 · '+refs.length+' referans · ortalama hata %'+(100*fit.residual).toFixed(1)+(fit.radial?' · lens '+fit.radial:'')+'. Analize hazır.':'2/2 · Hesaplanıyor…';
+ else $('info').textContent=active?profile.name+' · Saha sınırı yeşil çizgiyle gösteriliyor.':'Harita kapalı. Sabit kamerada sahayı elle işaretleyebilirsin.';
+ if(list.length){
+  ctx.strokeStyle='#57f5b0';ctx.fillStyle='#57f5b0';ctx.lineWidth=3;ctx.beginPath();
+  list.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  if(active||(custom&&step==='ref'))ctx.closePath();ctx.stroke();
+  for(const [x,y] of list){ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill()}
+ }
+ if(custom&&step==='ref'){
+  ctx.setLineDash([10,7]);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;
+  for(const part of lines){ctx.beginPath();part.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}
+  ctx.setLineDash([]);
+  refs.forEach((r,i)=>dot(ctx,r.px[0],r.px[1],11,'#ffd84d',i+1));
+  if(pending)dot(ctx,pending[0],pending[1],9,'#ff9d4d','?');
+  drawMini();
+ }
+}
+async function refit(){
+ lines=[];fit=null;draw();
+ if(refs.length<4)return;
+ const asked=refs.length;
+ try{
+  const r=await api('calibrate',{index:$('video').selectedIndex,roi,anchors:anchors()});
+  if(refs.length===asked){lines=r.lines;fit=r;$('status').textContent='Saha çizgileri hesaplandı. Beyaz çizgileri kontrol et.'}
+ }catch(e){error(e)}
+ draw();
+}
+function anchors(){return refs.map(r=>{const m=MARKS.find(k=>k[0]===r.key);return [r.px[0],r.px[1],m[1],m[2]]})}
+function preview(){
+ resetManual();still=null;ctx.clearRect(0,0,canvas.width,canvas.height);const index=$('video').selectedIndex,img=new Image();
+ img.onload=()=>{if($('video').selectedIndex!==index)return;still=img;canvas.width=img.width;canvas.height=img.height;draw()};
+ img.onerror=()=>error(Error('Önizleme alınamadı.'));img.src='preview/'+index;
+ $('view').value='auto';$('bib').value='';$('seconds').value=files[index].name.startsWith('mac')?'5':'0';
+}
+$('video').onchange=preview;$('view').onchange=()=>{resetManual();draw()};
+canvas.onclick=e=>{
+ if(busy||!still||$('view').value!=='manual')return;
+ const r=canvas.getBoundingClientRect(),p=[Math.round((e.clientX-r.left)*canvas.width/r.width),Math.round((e.clientY-r.top)*canvas.height/r.height)];
+ if(step==='roi')roi.push(p);else pending=p;
+ draw();
+};
+mini.onclick=e=>{
+ if(busy||!pending)return;
+ const r=mini.getBoundingClientRect(),x=(e.clientX-r.left)*mini.width/r.width,y=(e.clientY-r.top)*mini.height/r.height;
+ let best=null,dist=24;
+ for(const [key,u,v] of MARKS){const d=Math.hypot(M.x+u*M.w-x,M.y+v*M.h-y);if(d<dist){dist=d;best=key}}
+ if(!best)return;
+ refs=refs.filter(q=>q.key!==best);refs.push({px:pending,key:best});pending=null;
+ $('status').textContent=NAMES[best]+' eklendi.';refit();
+};
+$('next').onclick=()=>{if(roi.length>=3){step='ref';draw()}};
+$('undo').onclick=()=>{
+ if(step==='ref'){if(pending)pending=null;else if(refs.length){refs.pop();refit();return}else step='roi'}
+ else roi.pop();
+ draw();
+};
+function update(s){
+ busy=s.phase==='running';$('go').textContent=busy?'Durdur':'Analizi başlat';
+ $('go').disabled=!busy&&(!files.length||!$('model').value);
+ document.querySelectorAll('select,#undo,#next,#save').forEach(x=>x.disabled=busy);
+ $('result').hidden=$('play').hidden=s.phase!=='done';
+ if(s.phase==='done'){
+  const report=s.report||('outputs/'+encodeURIComponent(s.folder)+'/rapor.html');
+  $('result').href=report;
+  $('play').href=new URL('analiz.mp4',$('result').href);
+ }
+ const drawing=s.stage==='render';
+ $('progress').value=busy&&s.limit?(drawing?80+20*s.n/s.limit:80*s.n/s.limit):s.phase==='done'?100:0;
+ $('status').textContent=busy?(s.n?(drawing?'Video hazırlanıyor · ':'Oyuncular izleniyor · ')+s.n+' / '+(s.limit||'?')+' kare':'Model hazırlanıyor…'):
+ s.phase==='done'?'Analiz hazır. '+s.folder:s.message||'Hazır. Uzun maçlarda önce kısa bir deneme yapabilirsin.';
+ if(busy)setTimeout(()=>api('status').then(update).catch(error),900)
+}
+$('go').onclick=async()=>{
+ try{
+  if(busy){await api('stop',{});return}
+  const index=$('video').selectedIndex;
+  if(index<0||!still)throw Error('Önizlemenin yüklenmesini bekle.');
+  const v=id=>$(id).value;
+  if(v('view')==='manual'&&(step!=='ref'||refs.length<4))throw Error('Önce saha sınırını çiz ve en az 4 referans noktası seç.');
+  await api('start',{index,roi,anchors:anchors(),save:$('save').checked,model:v('model'),roster:v('roster'),bib:v('bib')||((v('view')==='manual'&&files[index].profile?.bib)||''),resolution:v('resolution'),seconds:v('seconds'),view:v('view')});
+  update(await api('status'));
+ }catch(e){error(e)}
+};
+async function init(){
+ const [videos,models,state]=await Promise.all([api('inputs'),api('models'),api('status')]);
+ files=videos;
+ files.forEach((f,i)=>$('video').add(new Option(f.name,i)));
+ models.forEach(m=>$('model').add(new Option(m.label,m.id)));
+ $('model').onchange=()=>{$('resolution').value=models[$('model').selectedIndex].resolution};
+ if(models.length)$('model').onchange();
+ if(files.length)preview();
+ update(state);
+ if(!busy&&!models.length)$('status').textContent='models klasörüne best.pt veya PitchVision_V4.pt ekleyip sayfayı yenile.';
+ else if(!files.length)$('status').textContent='input_videos klasöründe video yok.';
+}
+init().catch(error);
+</script></html>

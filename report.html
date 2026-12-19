@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(location.protocol==="file:" && /\/(panel|report)\.html$/i.test(location.pathname))location.replace("IZLE.html")</script>
+<title>PitchVision · Maç analizi</title>
+<style>
+*{box-sizing:border-box}body{background:#0b121b;color:#f5faff;margin:0 auto;max-width:1560px;padding:0 3vw 40px;font:16px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header,nav,.row,.bar{display:flex;align-items:center;gap:20px}header{justify-content:space-between;padding:24px 0;border-bottom:1px solid #293743}
+header b{font-size:25px;letter-spacing:-1px}header i{display:inline-block;width:9px;height:23px;background:#57f5b0;transform:skew(-23deg);box-shadow:13px 0 #57f5b0;margin:0 26px 0 6px;vertical-align:-2px}
+a{color:#86e8c2;text-decoration:none}a:hover{text-decoration:underline}nav{font-size:14px;flex-wrap:wrap}
+h1{font-size:clamp(25px,3vw,38px);margin:23px 0 0;letter-spacing:-1px}small,p,#meta,summary{color:#a8bdce}p{font-size:14px;margin:10px 0}#meta{margin:2px 0 22px;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:minmax(0,2.75fr) minmax(290px,1fr);gap:22px}
+article,aside,section{border-radius:16px;background:#14202b;border:1px solid #213241;padding:22px}
+video{width:100%;aspect-ratio:16/9;border-radius:12px;display:block;background:black}article{margin-top:20px}
+h2{font-size:20px;margin:0 0 14px;font-weight:650}select,button{font:inherit;color:#f5faff;border:1px solid #405467;border-radius:8px;background:#1c2c3a;padding:8px 12px;cursor:pointer}
+select{width:100%;margin-bottom:18px}button:hover,button.active{border-color:#57f5b0;color:#57f5b0}button:focus-visible{outline:2px solid #57f5b0}
+#heat{width:100%;max-width:330px;display:block;margin:auto;border-radius:4px}#scale{height:6px;border-radius:5px;background:linear-gradient(90deg,#164e48,#22bcb3,#eced48,#ff6646);margin-top:18px}
+.row{justify-content:space-between;flex-wrap:wrap;gap:10px}.bar{height:10px;border-radius:5px;gap:0;overflow:hidden;margin:16px 0}
+.bar span{height:100%}.key{color:#b0c2d0;font-size:14px}.key strong{display:block;font-size:21px;color:white}
+section{margin-top:22px}.scroll{overflow:auto;max-height:460px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}th{position:sticky;top:0;background:#14202b;color:#99afbf;font-weight:500;font-size:14px}td,th{padding:10px 18px;border-bottom:1px solid #283949}td:first-child,th:first-child{text-align:left}td button{font-size:15px;min-width:62px}tr:hover{background:#1b2b38}details{margin-top:20px}summary{cursor:pointer}#notice{font-size:14px;color:#ffce71}
+@media(max-width:880px){main{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column;gap:10px}article,aside,section{padding:16px}.row{gap:14px}}
+</style>
+<header><b><i></i>PitchVision</b><nav><a href="analiz.mp4">Videoyu aç</a><a href="oyuncular.csv" download>Oyuncu CSV</a><a href="top.csv" download>Top CSV</a><a href="ozet.json" download>JSON</a></nav></header>
+<h1 id="title">Maç analizi</h1><div id="meta"></div>
+<main>
+<div><video id="match" controls playsinline muted autoplay preload="auto" poster="onizleme.jpg" src="analiz.mp4"></video>
+<article><h2>Top takibi</h2><div class="row" id="metrics"></div><div class="bar" id="bar"></div>
+<p id="notice"></p><p>Videoda sarı halka tespiti, gri halka kısa bir boşluk için hesaplanan konumu gösterir.</p></article>
+<article><h2>Topa sahiplik</h2><div class="bar" id="share"></div><div id="control" class="row"></div>
+<p>Bir oyuncu topa birkaç kare üst üste dokunduğunda top onun olur. Top havadayken veya kısa süre görünmezken takım sahipliği sürer, 3 saniye kimse dokunmazsa belirsiz sayılır. Aynı takımdan uzaktaki bir oyuncuya geçiş pas, rakibe geçiş top kaybıdır. Değerler yaklaşıktır.</p>
+<h2 style="margin-top:22px">Olaylar</h2><div class="scroll" style="max-height:260px"><table><thead><tr><th>Zaman</th><th>Olay</th><th>Takım</th><th>Kimden</th><th>Kime</th></tr></thead><tbody id="events"></tbody></table></div></article></div>
+<aside><h2>Konum yoğunluğu</h2><select id="choice" aria-label="Takım veya oyuncu seç"></select>
+<canvas width="480" height="800" id="heat" aria-label="Sahadaki konum yoğunluğu"></canvas>
+<div id="scale"></div><div class="row"><small>Düşük</small><small>Yüksek</small></div>
+<p id="hint">Renkler seçili grubun kendi en yoğun bölgesine göre ölçeklenir. Yakın kale alttadır.</p>
+</aside></main>
+<section>
+<div class="row"><h2>Oyuncu takibi</h2><small id="count"></small></div>
+<p id="roster"></p>
+<div class="scroll"><table><thead><tr><th>Numara</th><th>Takım</th><th>İlk görünüm</th><th>Takip süresi</th><th>Topa yakın</th><th>Dokunuş</th><th>Pas</th><th>Kayıp</th><th>Mesafe</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<details><summary>Yöntem ve sınırlar</summary><p>Numaralar analiz sırasında atanır. Takım rengi klip boyunca sabittir. Uzun kapanmalarda veya benzer kıyafetlerde oyuncular karışabilir. Tek kamerada topun yüksekliği ölçülemez. Konum yoğunluğu gözlenen ayak noktalarına dayanır. Saha ölçüleri girilmediğinde metre ve hız hesapları kapalıdır. Topa yakın süresi yalnızca topun ayağa çok yakın tespit edildiği kareleri sayar. Sahiplik, pas ve top kaybı bu tespitlerden zaman içinde çıkarılır; top tespitinin az olduğu kliplerde eksik kalabilir.</p></details>
+<script>
+const d=__MATCH_DATA__;
+const $=id=>document.getElementById(id), names=['Belirsiz','Kırmızı','Mavi'], colors=['#a8bdce','#ff6061','#49cdff'];
+$('roster').textContent=(d.roster ? '7’ye 7 · Kırmızı takım yelekli oyuncuları gösterir. Her takımda 1 numara kaleciye ayrılır. ' : 'Serbest takipte oyuncu gözden kaybolduğunda yeni bir numara alabilir. ')+'İlk görünümü ve ısı haritasını açmak için bir numara seç.';
+const seconds=n=>(n/d.fps).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})+' sn';
+const ratio=n=>'%'+(100*n/d.frames).toLocaleString('tr-TR',{maximumFractionDigits:1});
+const make=(tag,val,parent)=>{const item=document.createElement(tag);item.textContent=val;parent.append(item);return item};
+$('title').textContent=d.calibration?.name || 'Maç analizi';
+$('meta').textContent=[d.source,seconds(d.frames),d.frames+' kare',d.fps.toFixed(2)+' fps',d.model,d.imgsz].filter(Boolean).join('   ·   ');
+const key=(target,label,val,color)=>{const item=make('div',label,$(target));item.className='key';make('strong',val,item).style.color=color};
+const missing=d.frames-d.ball_detected-d.ball_interpolated;
+for(const [name,n,color] of [['Tespit',d.ball_detected,'#57f5b0'],['Ara tahmin',d.ball_interpolated,'#ffda71'],['Bulunamadı',missing,'#96acbf']]){
+ key('metrics',name,ratio(n)+'  ·  '+seconds(n),color);
+ const b=make('span','',$('bar'));b.style.width=(n*100/d.frames)+'%';b.style.background=color;
+}
+if(d.ball_detected<d.frames*.5)$('notice').textContent='Top, karelerin yarısından azında tespit edildi. Bu klipte yakınlık verisi sınırlı.';
+const pos=d.possession, played=pos.frames[1]+pos.frames[2];
+for(const id of [1,2]){
+ const share=played ? Math.round(100*pos.frames[id]/played) : 0;
+ key('control',names[id],(played ? '%'+share : '—')+'  ·  '+pos.passes[id]+' pas  ·  '+pos.turnovers[id]+' kayıp',colors[id]);
+ const b=make('span','',$('share'));b.style.width=(played ? 100*pos.frames[id]/played : 0)+'%';b.style.background=colors[id];
+}
+key('control','Belirsiz süre',seconds(pos.frames[0]),colors[0]);
+if(!pos.events.length)make('td','Bu kesitte pas veya top kaybı bulunamadı.',make('tr','',$('events'))).colSpan=5;
+for(const e of pos.events){
+ const tr=make('tr','',$('events')), when=e.time_s+(d.start_frame||0)/d.fps;
+ const btn=make('button',Math.floor(when/60)+':'+String(Math.floor(when%60)).padStart(2,'0'),make('td','',tr));
+ btn.onclick=()=>{$('match').currentTime=Math.max(0,e.time_s-1.5);$('match').play();$('match').scrollIntoView({behavior:'smooth',block:'center'})};
+ make('td',e.type==='pass'?'Pas':'Top kaybı',tr);
+ make('td',names[e.type==='pass'?e.team:e.target_team],tr).style.color=colors[e.type==='pass'?e.team:e.target_team];
+ make('td','#'+e.source,tr).style.color=colors[e.team];
+ make('td','#'+e.target,tr).style.color=colors[e.target_team];
+}
+const list=d.tracks.sort((a,b)=>d.roster ? a.team-b.team || a.number-b.number : b.frames-a.frames), choice=$('choice');
+choice.add(new Option('Tüm oyuncular','all'));
+for(const i of [1,2])if(list.some(t=>t.team===i))choice.add(new Option(names[i],'t'+i));
+$('count').textContent=list.length+' takip kaydı';
+const buttons=new Map();
+for(const t of list){
+ const badge='#'+t.number+(t.keeper?' · Kaleci':'');
+ const tr=make('tr','',$('rows')), btn=make('button',badge,make('td','',tr));
+ btn.setAttribute('aria-label',names[t.team]+' '+badge);
+ buttons.set(t.id,btn);
+ choice.add(new Option(names[t.team]+'  ·  '+badge,'p'+t.id));
+ btn.onclick=()=>{choice.value='p'+t.id;draw();$('match').currentTime=t.first;$('match').scrollIntoView({behavior:'smooth',block:'center'})};
+ make('td',names[t.team],tr).style.color=colors[t.team];
+ for(const value of [t.first.toFixed(1)+' sn',seconds(t.frames),seconds(t.near),t.touches??0,t.passes??0,t.lost??0,t.distance_m===null?'—':t.distance_m.toFixed(1)+' m'])make('td',value,tr);
+}
+function draw(){
+ const val=choice.value;
+ for(const [id,button] of buttons)button.classList.toggle('active',val==='p'+id);
+ const canvas=$('heat'), ctx=canvas.getContext('2d'), cells=new Float64Array(960);
+ for(const t of list)if(val==='all'||val==='t'+t.team||val==='p'+t.id)
+   for(const [i,n] of Object.entries(t.zones))cells[Number(i)]+=n;
+ const peak=Math.max(...cells);
+ ctx.fillStyle='#123d38';ctx.fillRect(0,0,480,800);
+ if(!peak){
+   ctx.fillStyle='#e7f2ee';ctx.font='26px Segoe UI';ctx.textAlign='center';
+   ctx.fillText(d.calibrated?'Konum verisi yok':'Kalibrasyon gerekli',240,404);
+   return;
+ }
+ ctx.globalCompositeOperation='lighter';
+ cells.forEach((v,i)=>{
+   if(!v)return;
+   const x=i%24*20+10,y=Math.floor(i/24)*20+10,f=Math.pow(v/peak,.55);
+   const g=ctx.createRadialGradient(x,y,0,x,y,58);
+   g.addColorStop(0,'rgba(28,180,135,'+(.78*f)+')');g.addColorStop(1,'rgba(0,42,32,0)');
+   ctx.fillStyle=g;ctx.fillRect(x-58,y-58,116,116);
+ });
+ ctx.globalCompositeOperation='source-over';
+ const img=ctx.getImageData(0,0,480,800),a=img.data;
+ const stops=[[18,61,56],[34,188,179],[236,237,72],[255,102,70]];
+ for(let i=0;i<a.length;i+=4){
+   const v=3*(a[i+1]-61)/194,j=Math.min(2,Math.floor(v));
+   for(let c=0;c<3;c++)a[i+c]=stops[j][c]+(v-j)*(stops[j+1][c]-stops[j][c]);
+ }
+ ctx.putImageData(img,0,0);ctx.strokeStyle='rgba(240,255,249,.76)';ctx.lineWidth=3;
+ ctx.strokeRect(2,2,476,796);ctx.beginPath();ctx.moveTo(2,400);ctx.lineTo(478,400);ctx.stroke();
+ ctx.beginPath();ctx.arc(240,400,62,0,Math.PI*2);ctx.stroke();
+ for(const y of [2,798]){const dir=y===2?1:-1;ctx.strokeRect(110,y,260,dir*116);ctx.strokeRect(174,y,132,dir*44)}
+}
+choice.onchange=draw;draw();
+</script></html>
