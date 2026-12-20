@@ -16,9 +16,11 @@ from halisaha.pitch import PRESETS, ViewTransformer, custom_profile, load_profil
 
 
 MODELS = {
+    "v4_ball_v2": ("PitchVision_V4.pt", "V4 oyuncu + Ball V2", 1280),
     "default": ("best.pt", "Mevcut model (best.pt)", 960),
     "v4": ("PitchVision_V4.pt", "V4 modeli (PitchVision_V4.pt)", 1280),
 }
+BALL_MODELS = {"v4_ball_v2": "ball_v2.pt"}
 
 
 FONTS = {"archivo-latin.woff2", "archivo-tr.woff2"}
@@ -27,7 +29,8 @@ FONTS = {"archivo-latin.woff2", "archivo-tr.woff2"}
 def available_models():
     return [{"id": key, "label": label, "resolution": size}
             for key, (filename, label, size) in MODELS.items()
-            if (ROOT / "models" / filename).is_file()]
+            if (ROOT / "models" / filename).is_file()
+            and (key not in BALL_MODELS or (ROOT / "models" / BALL_MODELS[key]).is_file())]
 
 
 class App:
@@ -74,6 +77,10 @@ class App:
             args.model = ROOT / "models" / filename
             if not args.model.is_file():
                 raise ValueError(f"Model bulunamadı. models klasörünü kontrol et ({filename}).")
+            if key in BALL_MODELS:
+                args.ball_model = ROOT / "models" / BALL_MODELS[key]
+                if not args.ball_model.is_file():
+                    raise ValueError(f"Top modeli bulunamadı ({args.ball_model.name}).")
             args.imgsz = int(body.get("resolution",default_size))
             args.bib = body.get("bib") or None
             args.no_roster = body.get("roster") == "off"

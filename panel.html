@@ -85,6 +85,7 @@ progress::-webkit-progress-bar{background:var(--rule)}progress::-webkit-progress
 <div class="row"><label for="seconds">İşlenecek süre</label><select id="seconds"><option value="0">Tüm klip</option><option value="5">İlk 5 saniye</option><option value="15">İlk 15 saniye</option><option value="30">İlk 30 saniye</option></select></div>
 <div class="row"><label for="model">Tespit modeli</label><select id="model"></select></div>
 <div class="row"><label for="resolution">Model girişi</label><select id="resolution"><option>640</option><option selected>960</option><option>1280</option></select></div>
+<p id="ballHint" hidden style="font-size:13px;color:var(--ink2);margin:6px 0">Çözünürlük oyuncular içindir. Ball V2 topu 1280'de arar. 4K videoda uzak bölge ayrıca taranır. Önce 5 saniye dene.</p>
 <div class="run"><button id="go" disabled>Analizi başlat</button><progress id="progress" max="100" value="0"></progress>
 <div id="status" role="status">Video seçimi bekleniyor.</div>
 <div class="done"><a id="result" class="btn" hidden>Son raporu aç</a><a id="play" class="btn" hidden>Videoyu izle</a></div></div></aside></main>
@@ -129,7 +130,14 @@ function draw(){
  else if(custom)$('info').textContent=pending?'Adım 2/2 · Bu noktanın sahadaki yerini küçük sahadan seç.':
   refs.length<4?'Adım 2/2 · Referans noktası '+refs.length+'/4. Videoda bilinen bir saha noktasına tıkla.':
   fit?'Adım 2/2 · '+refs.length+' referans · ortalama hata %'+(100*fit.residual).toFixed(1)+(fit.radial?' · lens '+fit.radial:'')+'. Analize hazır.':'Adım 2/2 · Hesaplanıyor…';
- else $('info').textContent=active?profile.name+' · Saha sınırı sarı çizgiyle gösteriliyor.':'Harita kapalı. Sabit kamerada sahayı elle işaretleyebilirsin.';
+ else {
+  const bib=$('bib').value||(active&&profile.bib);
+  const field=active?profile.name+' · Sarı çizgi dışındaki toplar elenir.':
+   'Saha filtresi kapalı. Sabit kamerada sahayı elle işaretleyebilirsin.';
+  const teams=bib&&bib!=='none'?'Takımlar kırmızı ve mavi halkalarla gösterilir.':
+   'Halkalar gri görünür. Takımları ayırmak için yelek rengi seç.';
+  $('info').textContent=field+' '+teams;
+ }
  if(list.length){
   ctx.strokeStyle=MARK;ctx.fillStyle=MARK;ctx.lineWidth=3;ctx.beginPath();
   list.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
@@ -160,9 +168,10 @@ function preview(){
  resetManual();still=null;ctx.clearRect(0,0,canvas.width,canvas.height);const index=$('video').selectedIndex,img=new Image();
  img.onload=()=>{if($('video').selectedIndex!==index)return;still=img;canvas.width=img.width;canvas.height=img.height;draw()};
  img.onerror=()=>error(Error('Önizleme alınamadı.'));img.src='preview/'+index;
- $('view').value='auto';$('bib').value='';$('seconds').value=files[index].name.startsWith('mac')?'5':'0';
+ $('view').value='auto';$('bib').value='';$('seconds').value=/^(mac|full_match_cam)/i.test(files[index].name)?'5':'0';
 }
 $('video').onchange=preview;$('view').onchange=()=>{resetManual();draw()};
+$('bib').onchange=draw;
 canvas.onclick=e=>{
  if(busy||!still||$('view').value!=='manual')return;
  const r=canvas.getBoundingClientRect(),p=[Math.round((e.clientX-r.left)*canvas.width/r.width),Math.round((e.clientY-r.top)*canvas.height/r.height)];
@@ -216,7 +225,10 @@ async function init(){
  files=videos;
  files.forEach((f,i)=>$('video').add(new Option(f.name,i)));
  models.forEach(m=>$('model').add(new Option(m.label,m.id)));
- $('model').onchange=()=>{$('resolution').value=models[$('model').selectedIndex].resolution};
+ $('model').onchange=()=>{
+  $('resolution').value=models[$('model').selectedIndex].resolution;
+  $('ballHint').hidden=$('model').value!=='v4_ball_v2';
+ };
  if(models.length)$('model').onchange();
  if(files.length)preview();
  update(state);

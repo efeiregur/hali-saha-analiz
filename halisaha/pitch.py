@@ -5,6 +5,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .camera4k import CAMERAS, camera_profile
+
 PRESETS = Path(__file__).resolve().parents[1] / "cameras.json"
 
 
@@ -12,7 +14,12 @@ def load_profile(video, calibration=None):
     if calibration:
         return json.loads(Path(calibration).read_text(encoding="utf-8-sig"))
     profiles = json.loads(PRESETS.read_text(encoding="utf-8-sig"))
-    return profiles.get(Path(video).stem.split("-")[-1])
+    stem = Path(video).stem
+    profile = profiles.get(stem.split("-")[-1])
+    cam = CAMERAS.get(stem.lower())
+    if profile is None and cam is not None:
+        return camera_profile(cam)
+    return profile
 
 
 class ViewTransformer:

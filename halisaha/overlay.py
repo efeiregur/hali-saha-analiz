@@ -20,6 +20,7 @@ FONTS = Path(__file__).resolve().parents[1] / "assets" / "fonts"
 AA = cv2.LINE_AA
 VIEW = (28, 96, 1440, 888)
 MAP = (1528, 185, 328, 512)
+BALL_RADIUS = 10  # Output pixels, independent of detection and tracking.
 
 
 @lru_cache(maxsize=40)
@@ -88,6 +89,24 @@ def stamp(seconds):
 def screen(xy):
     x,y,w,h = MAP
     return (x + round(w*xy[0]), y + round(h*xy[1]))
+
+
+def draw_ball(cam, source, trail, color):
+    """Keep the ball itself visible through the trail and nearby player badges."""
+    x, y = trail[-1]
+    r = BALL_RADIUS
+    if len(trail) > 2:
+        cv2.polylines(cam, [np.int32(trail)[:-1]], False, color, 2, AA)
+    # Restore only the circle's interior from the unmarked camera image.
+    left, top = max(0, x-r), max(0, y-r)
+    right, bottom = min(cam.shape[1], x+r+1), min(cam.shape[0], y+r+1)
+    dy, dx = np.ogrid[top-y:bottom-y, left-x:right-x]
+    inside = (dx*dx + dy*dy <= r*r)
+    cam[top:bottom, left:right][inside] = source[top:bottom, left:right][inside]
+    cv2.circle(cam, (x,y), r, INK, 4, AA)
+    cv2.circle(cam, (x,y), r, color, 2, AA)
+    tip = y-r-5
+    cv2.fillConvexPoly(cam, np.int32([[x-5,tip-7],[x+5,tip-7],[x,tip]]), color, AA)
 
 
 class Broadcast:
@@ -221,11 +240,7 @@ class Broadcast:
             bx,by = (np.asarray(scene.ball.xy)*self.scale).round().astype(int)
             c = GOLD if not scene.ball.inferred else DIM
             self.ball_path.append((bx, by))
-            if len(self.ball_path)>1:
-                cv2.polylines(cam,[np.int32(self.ball_path)[:-1]],False,c,2,AA)
-            for col,lw in [(INK,5),(c,3)]:
-                cv2.circle(cam,(bx,by),15,col,lw,AA)
-            cv2.fillConvexPoly(cam,np.int32([[bx-7,by-29],[bx+7,by-29],[bx,by-20]]),c,AA)
+            draw_ball(cam, image, self.ball_path, c)
             if location is not None:
                 cv2.circle(b,screen(location),8,INK,-1,AA)
                 cv2.circle(b,screen(location),5,c,-1,AA)

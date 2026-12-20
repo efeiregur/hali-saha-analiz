@@ -19,7 +19,7 @@ import numpy as np
 from main import parser, run
 from halisaha.smoothing import MatchLog, smooth, stabilized, correct_occluded_feet
 from halisaha.tracking import foot
-from halisaha.overlay import Broadcast, screen
+from halisaha.overlay import Broadcast, draw_ball, screen, GOLD
 from halisaha.possession import PlayerBallAssigner, Possession
 from halisaha.motion import Motion
 from halisaha.teams import TeamAssigner
@@ -299,6 +299,24 @@ class StabilityTests(unittest.TestCase):
         coords={call.args[3]:call.args[1] for call in draw.call_args_list if call.kwargs.get("compact")}
         self.assertEqual(coords,{i:screen(pt) for i,pt in xy.items()})
 
+    def test_ball_ring_leaves_the_ball_visible(self):
+        source = np.full((80,100,3), 140, np.uint8)
+        camera = source.copy()
+        camera[35:45,45:55] = 0  # a player marker crosses the centre
+        draw_ball(camera,source,[(25,40),(54,40),(50,40)],GOLD)
+        np.testing.assert_array_equal(camera[36:45,46:55], source[36:45,46:55])
+        np.testing.assert_array_equal(camera[40,60], GOLD)
+        np.testing.assert_array_equal(camera[40,65], source[40,65])
+        self.assertTrue(np.all(source == 140))
+
+    def test_ball_ring_clips_to_camera_edges(self):
+        source = np.full((80,100,3), 140, np.uint8)
+        for point in [(0,0),(100,0),(0,80),(100,80)]:
+            camera = source.copy()
+            draw_ball(camera,source,[point],GOLD)
+            self.assertFalse(np.array_equal(source,camera))
+            np.testing.assert_array_equal(camera[30:50,40:60],source[30:50,40:60])
+
 
 class RosterTests(unittest.TestCase):
     def track(self, frames):
@@ -480,7 +498,14 @@ class ModelSelectionTests(unittest.TestCase):
             self.assertEqual([m["id"] for m in panel.available_models()], ["default"])
             (models/"PitchVision_V4.pt").touch()
             self.assertEqual([m["id"] for m in panel.available_models()], ["default", "v4"])
+            with self.assertRaisesRegex(ValueError,"Top modeli"):
+                app = panel.App()
+                app.files = [Path("sample.mp4")]
+                app.start({"index":0, "model":"v4_ball_v2"})
+            (models/"ball_v2.pt").touch()
+            self.assertEqual(panel.available_models()[0]["id"],"v4_ball_v2")
             for options, filename, size in [
+                ({"model":"v4_ball_v2"}, "PitchVision_V4.pt", 1280),
                 ({}, "best.pt", 960),
                 ({"model":"v4"}, "PitchVision_V4.pt", 1280),
                 ({"model":"v4", "resolution":"960"}, "PitchVision_V4.pt", 960),
@@ -490,6 +515,8 @@ class ModelSelectionTests(unittest.TestCase):
                 app.start({"index":0, **options})
                 args = launch.call_args.kwargs["args"][0]
                 self.assertEqual((args.model, args.imgsz), (models/filename, size))
+                expected = models/"ball_v2.pt" if options.get("model")=="v4_ball_v2" else None
+                self.assertEqual(args.ball_model, expected)
 
     def test_invalid_or_unavailable_model(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(panel, "ROOT", Path(temp)):

@@ -120,8 +120,9 @@ def duplicate(a, b):
 
 class Tracker:
     """Associate strong detections first. Weak boxes can recover but never start IDs."""
-    def __init__(self, fps, width, threshold=.46, pitch=None):
+    def __init__(self, fps, width, threshold=.46, pitch=None, ball_start=.14):
         self.pitch = pitch if pitch and pitch.enabled else None
+        self.ball_start = ball_start
         self.fps = fps
         self.width = width
         self.threshold = threshold
@@ -216,7 +217,7 @@ class Tracker:
         gap = n-self.ball_index
         if self.ball is None or gap > self.lookahead:
             best = max(balls, key=lambda b:b.score)
-            if best.score < .14:
+            if best.score < self.ball_start:
                 return None
             self.ball_speed[:] = 0
         else:

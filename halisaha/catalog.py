@@ -67,6 +67,8 @@ def catalog(root=ROOT):
         model = escape(str(d.get("model") or ""))
         if model and d.get("imgsz"):
             model += " · " + escape(str(d["imgsz"]))
+        if d.get("ball_model"):
+            model += " + " + escape(str(d["ball_model"]))
         model_line = f"<div><dt>Model</dt><dd>{model}</dd></div>" if model else ""
         rows.append(f"""<article><a href="{folder}/rapor.html" tabindex="-1"><img src="{folder}/onizleme.jpg" alt="{title} maç önizlemesi" loading="lazy"></a>
         <div><h2><a href="{folder}/rapor.html">{title}</a></h2>

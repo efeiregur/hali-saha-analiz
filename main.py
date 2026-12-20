@@ -49,6 +49,7 @@ def parser():
     p.add_argument("--input", "-i", help="MP4 dosyası veya --list çıktısındaki kod")
     p.add_argument("--output", "-o", type=Path, help="Yeni çıktı klasörü")
     p.add_argument("--model", type=Path, default=ROOT/"models"/"best.pt")
+    p.add_argument("--ball-model", type=Path, help="Top için ayrı tek sınıflı model (1280)")
     p.add_argument("--start", type=float, default=0, help="Başlangıç (saniye)")
     p.add_argument("--seconds", type=float, help="İşlenecek süre (varsayılan: tamamı)")
     p.add_argument("--imgsz", type=int, default=960)
@@ -117,9 +118,10 @@ def run(args, detector_factory=Detector, progress=None, cancelled=None, custom_p
             bib = None
         target = destination(video, args.output)
         print(f"{video.name} | {fps:.3f} fps | {count or '?'} kare | 2D: {pitch.enabled} | yelek: {bib}",flush=True)
-        detector = detector_factory(args.model,args.imgsz,args.device)
+        options = {"ball_path": args.ball_model} if args.ball_model else {}
+        detector = detector_factory(args.model,args.imgsz,args.device,**options)
         teams = TeamAssigner(bib)
-        tracker = Tracker(fps,size[0],pitch=pitch)
+        tracker = Tracker(fps,size[0],pitch=pitch, ball_start=.20 if args.ball_model else .14)
         display = Broadcast(size,fps,count,profile,bib,start)
         target.parent.mkdir(parents=True,exist_ok=True)
         temp = Path(mkdtemp(prefix=".pitchvision-",dir=target.parent))
@@ -199,6 +201,9 @@ def run(args, detector_factory=Detector, progress=None, cancelled=None, custom_p
                     if stats.total != n:
                         raise ValueError("Çizilen kare sayısı kaynakla uyuşmuyor.")
                 stats.save(dict(start_frame=start, source_size=size, bib=bib, model=args.model.name,
+                                ball_model=args.ball_model.name if args.ball_model else None,
+                                ball_imgsz=1280 if args.ball_model else None,
+                                ball_tiles=bool(args.ball_model and size == (3840,2160)),
                                 imgsz=args.imgsz, calibration=profile, stabilized=True, roster=bool(roster)))
             finally:
                 stats.close()
