@@ -5,18 +5,23 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .camera4k import CAMERAS, camera_profile
+from .camera_profiles import camera_number, camera_profile
 
 PRESETS = Path(__file__).resolve().parents[1] / "cameras.json"
+
+
+def profile_key(video):
+    stem = Path(video).stem
+    # Simultaneous clips from opposite cameras share the same end timestamp.
+    return stem if camera_number(stem) is not None else stem.split("-")[-1]
 
 
 def load_profile(video, calibration=None):
     if calibration:
         return json.loads(Path(calibration).read_text(encoding="utf-8-sig"))
     profiles = json.loads(PRESETS.read_text(encoding="utf-8-sig"))
-    stem = Path(video).stem
-    profile = profiles.get(stem.split("-")[-1])
-    cam = CAMERAS.get(stem.lower())
+    profile = profiles.get(profile_key(video))
+    cam = camera_number(Path(video).stem)
     if profile is None and cam is not None:
         return camera_profile(cam)
     return profile

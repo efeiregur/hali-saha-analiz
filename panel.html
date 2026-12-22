@@ -82,10 +82,10 @@ progress::-webkit-progress-bar{background:var(--rule)}progress::-webkit-progress
 <div class="row"><label for="bib">Yelek rengi</label><select id="bib"><option value="">Kamera profiline göre</option><option value="yellow">Sarı</option><option value="orange">Turuncu</option><option value="blue">Mavi</option><option value="green">Yeşil</option><option value="red">Kırmızı</option><option value="none">Gruplama kapalı</option></select></div>
 <div class="row"><label for="roster">Forma numaraları</label><select id="roster"><option value="auto">7'ye 7 · Kaleciler 1</option><option value="off">Serbest takip</option></select>
 <small class="note">7'ye 7 için saha profili ve yelek rengi gerekir. Aksi halde serbest takip kullanılır.</small></div>
-<div class="row"><label for="seconds">İşlenecek süre</label><select id="seconds"><option value="0">Tüm klip</option><option value="5">İlk 5 saniye</option><option value="15">İlk 15 saniye</option><option value="30">İlk 30 saniye</option></select></div>
+<div class="row"><label for="seconds">İşlenecek süre</label><select id="seconds"><option value="0">Tüm klip</option><option value="1">İlk 1 saniye</option><option value="5">İlk 5 saniye</option><option value="15">İlk 15 saniye</option><option value="30">İlk 30 saniye</option></select></div>
 <div class="row"><label for="model">Tespit modeli</label><select id="model"></select></div>
 <div class="row"><label for="resolution">Model girişi</label><select id="resolution"><option>640</option><option selected>960</option><option>1280</option></select></div>
-<p id="ballHint" hidden style="font-size:13px;color:var(--ink2);margin:6px 0">Çözünürlük oyuncular içindir. Ball V2 topu 1280'de arar. 4K videoda uzak bölge ayrıca taranır. Önce 5 saniye dene.</p>
+<p id="ballHint" hidden style="font-size:13px;color:var(--ink2);margin:6px 0">Model girişi oyuncu tespiti içindir. Ball V2 topu 1280 pikselde arar.</p>
 <div class="run"><button id="go" disabled>Analizi başlat</button><progress id="progress" max="100" value="0"></progress>
 <div id="status" role="status">Video seçimi bekleniyor.</div>
 <div class="done"><a id="result" class="btn" hidden>Son raporu aç</a><a id="play" class="btn" hidden>Videoyu izle</a></div></div></aside></main>
@@ -168,7 +168,7 @@ function preview(){
  resetManual();still=null;ctx.clearRect(0,0,canvas.width,canvas.height);const index=$('video').selectedIndex,img=new Image();
  img.onload=()=>{if($('video').selectedIndex!==index)return;still=img;canvas.width=img.width;canvas.height=img.height;draw()};
  img.onerror=()=>error(Error('Önizleme alınamadı.'));img.src='preview/'+index;
- $('view').value='auto';$('bib').value='';$('seconds').value=/^(mac|full_match_cam)/i.test(files[index].name)?'5':'0';
+ $('view').value='auto';$('bib').value='';$('seconds').value='1';
 }
 $('video').onchange=preview;$('view').onchange=()=>{resetManual();draw()};
 $('bib').onchange=draw;
@@ -230,6 +230,7 @@ async function init(){
   $('ballHint').hidden=$('model').value!=='v4_ball_v2';
  };
  if(models.length)$('model').onchange();
+ if(state.phase==="running" && state.seconds) $("seconds").value=String(state.seconds);
  if(files.length)preview();
  update(state);
  if(!busy&&!models.length)$('status').textContent='models klasörüne best.pt veya PitchVision_V4.pt ekleyip sayfayı yenile.';

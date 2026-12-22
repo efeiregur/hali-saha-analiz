@@ -51,7 +51,7 @@ def prepare(start=START, end=END, output=OUTPUT):
         with av.open(str(path)) as video:
             stream = video.streams.video[0]
             if (stream.width, stream.height) != (3840, 2160):
-                raise ValueError("Kamera profili için 3840x2160 bekleniyor")
+                raise ValueError("Kamera profili için görüntü boyutu uygun değil")
             stream.thread_count = 4
             video.seek((start-3)*1000000)
             target = start-2

@@ -23,15 +23,15 @@ class MatchLog:
             people.append((key, obs.box.tolist(), obs.inferred))
         b = scene.ball
         ball = (b.xy, b.score, b.inferred) if b else None
-        self.stream.write(json.dumps((scene.index, people, ball)) + "\n")
+        self.stream.write(json.dumps((scene.index, people, ball, scene.outside)) + "\n")
 
     def scenes(self):
         self.stream.seek(0)
         for line in self.stream:
-            index, people, ball = json.loads(line)
+            index, people, ball, outside = json.loads(line)
             players = {key: Observation(self.labels[key], np.asarray(box), inferred)
                        for key, box, inferred in people}
-            yield Scene(index, players, Ball(*ball) if ball else None)
+            yield Scene(index, players, Ball(*ball) if ball else None, tuple(outside) if outside else None)
 
 
 def smooth(points, fps, ball=False):
@@ -98,7 +98,10 @@ def project_window(window, pitch, fps, first, last):
         start = 0
         for end in range(1, len(track)+1):
             if end < len(track) and track[end][0] == track[end-1][0]+1:
-                continue
+                # A confirmed switch can jump across the image in a single frame.
+                if key is not None or np.linalg.norm(np.subtract(
+                        track[end][1].xy, track[end-1][1].xy)) < pitch.width*(.009+.76/fps):
+                    continue
             # Never bridge missing data or connect two different identities.
             segment = track[start:end]
             points = ([item[2] for item in segment] if key is None

@@ -18,6 +18,12 @@ Kontrol paneli: köşeleri görünmeyen kameralarda saha sınırı ve referans n
 
 ![Kontrol paneli](output_videos/ornekler/panel_kalibrasyon_v4.jpg)
 
+## Kurulum (macOS, Apple Silicon)
+
+Python 3.11–3.13 gerekir. Projeyi klonladıktan sonra proje dizininde `bash Baslat.command` çalıştır. İlk açılışta `requirements-mac.txt` ile yerel Python ortamı hazırlanır. Panel açıkken Terminal'i açık tut.
+
+Model ağırlıkları ve videolar ayrı paylaşılır. V4 + Ball V2 için `models/PitchVision_V4.pt` ve `models/ball_v2.pt` dosyalarını ekle. Maç kliplerini `input_videos/` altına yerleştir. Hazır gösterim için ayrıca örnek analizleri `output_videos/` altına kopyala ve `DEMO.html` dosyasını aç.
+
 ## Kurulum (Windows)
 
 Python 3.11 veya üstü gerekir. Windows'ta Python 3.13 ile test edildi. PowerShell'de projeyi kurmak istediğin klasöre geç ve şunları çalıştır:
@@ -40,7 +46,7 @@ Kendi modelini kullanacaksan sınıflar `player` ve `ball` olarak adlandırılma
 
 `models/PitchVision_V4.pt` ve `models/ball_v2.pt` mevcutsa panelde **V4 oyuncu + Ball V2** seçeneği görünür. Tek sınıflı dosya, Colab'dan inen `PitchVision_Ball_V2.zip` içindedir. Mevcut oyuncu ağırlıklarını koru. Panelde eski modeller ayrı ayrı seçilebilir.
 
-V4 oyuncuları seçilen giriş boyutunda işler. Ball V2'nin girişi 1280'dir. Tek kamerada top takibi 0,20 güvenle başlar. Hareketle uyuşan daha zayıf adaylar takibi sürdürebilir. 3840×2160 dışındaki görüntülerde V2'nin 0,20'yi geçen bir adayı yoksa V4'ün en az 0,40 güvenli top kutuları değerlendirilir. 3840×2160 kayıtlarda Ball V2 tüm görüntüye ek olarak uzak bölgedeki dört örtüşen parçayı tarar. Bu işlem özellikle CPU'da zaman alır. Model dosyaları, giriş boyutları ve parça taramasının etkinliği `ozet.json` içinde kayıtlıdır.
+V4 oyuncuları seçilen giriş boyutunda işler. Ball V2'nin girişi 1280'dir. Tek kamerada top takibi 0,20 güvenle başlar. Hareketle uyuşan daha zayıf adaylar takibi sürdürebilir. Standart taramada V2'nin 0,20'yi geçen bir adayı yoksa V4'ün en az 0,40 güvenli top kutuları değerlendirilir. Bölgesel taramada Ball V2 tüm görüntüye ek olarak uzak bölgedeki dört örtüşen parçayı tarar. Bu işlem özellikle CPU'da zaman alır. Model dosyaları, giriş boyutları ve parça taramasının etkinliği `ozet.json` içinde kayıtlıdır.
 
 ```powershell
 .\.venv\Scripts\python.exe main.py --input 23911040 --start 9 --seconds 2 --model models/PitchVision_V4.pt --ball-model models/ball_v2.pt --imgsz 1280
@@ -48,9 +54,9 @@ V4 oyuncuları seçilen giriş boyutunda işler. Ball V2'nin girişi 1280'dir. T
 
 ## Çalıştırma
 
-**Baslat.cmd** dosyasına çift tıkla. Yerel kontrol paneli tarayıcıda açılır ve terminal penceresi açık kaldığı sürece çalışır. Tarayıcı açılmazsa terminalde görünen adresi kopyalayıp tarayıcıya yapıştır. İşin bitince terminalde Ctrl+C ile kapat.
+Windows'ta **Baslat.cmd**, macOS'ta **Baslat.command** dosyasını aç. Yerel kontrol paneli tarayıcıda açılır ve terminal penceresi açık kaldığı sürece çalışır. Tarayıcı açılmazsa terminalde görünen adresi kopyalayıp tarayıcıya yapıştır. İşin bitince terminalde Ctrl+C ile kapat.
 
-1. Listeden videoyu ve tespit modelini seç. V4 modeli (PitchVision_V4.pt) seçilirse model girişi 1280 olur. Videonun kamera profili varsa saha sınırı yeşil çizgiyle gösterilir. Profili yoksa **Sahayı elle işaretle** ile tanımla (bkz. Kamera kalibrasyonu).
+1. Listeden videoyu ve tespit modelini seç. V4 modeli (PitchVision_V4.pt) seçilirse model girişi 1280 olur. Videonun kamera profili varsa saha sınırı sarı çizgiyle gösterilir. Profili yoksa **Sahayı elle işaretle** ile tanımla (bkz. Kamera kalibrasyonu).
 2. Uzun kayıtlarda önce ilk 5 saniyeyi dene.
 3. **Analizi başlat** düğmesine bas. İşlem bitince **Son raporu aç** veya **Videoyu izle** bağlantısına tıkla.
 4. Rapor tablosunda bir oyuncu numarası seçince video o oyuncunun ilk göründüğü ana gider ve konumları ısı haritasında gösterilir.
@@ -58,6 +64,10 @@ V4 oyuncuları seçilen giriş boyutunda işler. Ball V2'nin girişi 1280'dir. T
 İki modeli karşılaştırırken aynı videoyu, süreyi ve çözünürlüğü seç. Topun işaretlendiği kare sayısı tek başına doğruluğu göstermez.
 
 Önceki analizler `output_videos/` klasöründe tutulur. Hepsinin listesi için paneldeki **Maç raporları** düğmesini kullan ya da `output_videos/raporlar.html` dosyasını aç. Panel yalnızca kendi bilgisayarında çalışır ve videolar hiçbir dış servise yüklenmez.
+
+## Topun yeniden bulunması
+
+Ekspres ve sabit maç kameralarında V4 + Ball V2 seçiliyken güvenilir ölçümlerden topun açık renkli olduğu anlaşılırsa kısa kayıplarda son hareket yönü, cismin boyutu ve çevresindeki kontrast kontrol edilir. Yakın bölgede model ayrıca son konumun çevresine bakar. Yalnızca şekil ve hareketle bulunan konumlar tahmin olarak gösterilir. Bu kareler tek başına yeni pas veya top kaybı oluşturmaz.
 
 ## Çift kamera denemesi
 
@@ -81,7 +91,7 @@ ortak haritayı, `olcum.csv` her örneğin zaman damgalarını ve takip sayılar
 `ozet.json` eşleme ve karşılaştırma sonuçlarını içerir.
 
 İki kamerada da 160 ms aralıkla tespit yapılır. Oyuncular 1280 piksel genişlikteki karede,
-top ise ek olarak karenin uzak üst şeridinde 4K parçalarda aranır (`halisaha/ball4k.py`).
+top ise ek olarak karenin uzak üst şeridinde parçalarda aranır (`halisaha/ball_tiles.py`).
 Zaman farkı, iki kameranın oyuncu konumlarının en iyi örtüştüğü kaymadan tahmin edilir.
 Kısa kesitte, aynı kaynakların ve V4 dosyasının zaman damgaları eşleşiyorsa bir dakikalık ölçümün kamera farkı kullanılır. Oyuncular saha konumu ve yelek rengiyle bire bir eşleşir. Kamera başına oyuncu sayısı, ortak kadroda o kameranın desteklediği oyuncuları gösterir. Kamera başına top adayı yalnızca o açıdaki zaman dizisinden gelir. Ortak top takibinde iki kamerada yakın konumlu adaylar birleştirilir. Önceki hareket, yeni konum ve çevredeki ölçümler birlikte değerlendirilir.
 Her takımda 1 kaleciyi gösterir. Numaralar formadan okunmaz. Video 25 kare/sn
@@ -109,7 +119,9 @@ konum ve hareket filtresini geçen aday bulunan ölçümlerin oranıdır.
 | `halisaha/overlay.py` | Analiz videosundaki çizimler ve paneller |
 | `halisaha/video.py` | Video yazma |
 | `halisaha/catalog.py` | Tüm maç raporlarının listesi |
-| `halisaha/ball4k.py` | 4K karede topu tam kare ve uzak şerit parçalarıyla arama |
+| `halisaha/ball_tiles.py` | Tam karede ve uzak bölgede top arama |
+| `halisaha/ball_recovery.py` | Kısa süreli top kayıplarında yerel arama |
+| `halisaha/camera_profiles.py` | Sabit kameraların saha profilleri |
 | `data_prep/` | Veri seti hazırlama ve ön etiketleme betikleri |
 | `training/` | Colab eğitim defterleri |
 | `tests.py` | Birim testleri |
@@ -138,6 +150,10 @@ Proje kökünde PowerShell ile çalıştır. `-i` ile video dosyasını veya dos
 cameras.json dosyasında sekiz kısa klip ve mac2 için yaklaşık profiller bulunur. Profil seçimi dosya adının sonundaki koda bağlıdır. Sabit görüntüde değişen kamera açısı, kırpma veya yakınlaştırma, eski profili geçersiz kılar. mac1 hareketli yayın olduğu için varsayılan harita kapalıdır. Kamera hareketi otomatik algılanmaz.
 
 `full_match_cam1.mp4` ve `full_match_cam2.mp4` için tekli ve çiftli analiz aynı saha referanslarını kullanır. Tekli analizde **Otomatik** ve **Kamera profiline göre** seçenekleriyle kırmızı yelekliler kırmızı, diğer takım mavi halkayla gösterilir. Tekli analizde elle kaydedilen profil önceliklidir. Saha sınırı tanımlandığında top kutusunun alt orta noktası sınır dışında kalıyorsa o aday takip ve istatistiklere girmez. Saha içinde birden çok top varsa bu filtre tek başına oyun topunu ayırt edemez.
+
+**Otomatik** seçeneği kamera profilini dosya adından bulur. `ekspres hali saha video 1.mp4` ve `ekspres hali saha video 2.mp4` aynı Kamera 2 profilini kullanır. Sondaki sayı klip sırasıdır. Yeni kesitleri kaydederken `full_match_cam2_41m20s-41m40s.mp4` örneğindeki biçimi kullan. Kamera 1 için dosya adını `full_match_cam1_` ile başlat. Kadrajı değiştirdiysen sınırları yeniden işaretle.
+
+Tek kamera analizinde sarı halka saha içinde tespit edilen topu, gri halka kısa süreli konum tahminini gösterir. Çizginin hemen dışında art arda hareket eden bir top adayı varsa ve saha içinde top takip edilmiyorsa turkuaz halka görünür. Bu aday taktik haritaya ve pas hesabına girmez. Bu süre boyunca topa sahiplik belirsiz sayılır. Sabit yedek toplar için halka çizilmez.
 
 Yeni bir sabit kamerada panelden **Sahayı elle işaretle** seçeneğini kullan. Köşelerin hepsinin görünmesi gerekmez.
 
@@ -200,4 +216,4 @@ En çok oyuncunun net biçimde ayrıldığı kareden başlayarak ileri ve geri e
 
 Testler model dosyası olmadan FPS korunumunu, sınıf sırasını, saha dönüşümünü, takip kayıplarını, takım rengi kararlılığını, konum süzgecini ve iptal işlemini sınar.
 
-data_prep klasöründeki veri hazırlama betikleri ön etiket üretir. `ball_tiles_4k.py` iki 4K kameradan Roboflow için ön etiketli 1280x1280 top parçaları keser. v3 ve v3b aynı görüntüleri kullanır. İlkinde sınıf 0 oyuncu, ikincisinde sınıf 0 toptur. Eğitimden önce etiketleri insan gözüyle kontrol et ve aynı maçtan kareleri tek bir bölmede tut. Hazırlık YAML dosyalarında train ile val aynı klasöre işaret edebildiği için doğrudan performans ölçümü yapma.
+data_prep klasöründeki veri hazırlama betikleri ön etiket üretir. Top için hazırlık betiği iki kameradan Roboflow için ön etiketli 1280x1280 top parçaları keser. v3 ve v3b aynı görüntüleri kullanır. İlkinde sınıf 0 oyuncu, ikincisinde sınıf 0 toptur. Eğitimden önce etiketleri insan gözüyle kontrol et ve aynı maçtan kareleri tek bir bölmede tut. Hazırlık YAML dosyalarında train ile val aynı klasöre işaret edebildiği için doğrudan performans ölçümü yapma.

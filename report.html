@@ -114,9 +114,9 @@ const make=(tag,val,parent)=>{const item=document.createElement(tag);item.textCo
 const swatch=(parent,id)=>{const s=document.createElement('i');s.className='sw';s.style.background=colors[id];parent.prepend(s)};
 $('title').textContent=d.calibration?.name || 'Maç analizi';
 $('meta').textContent=[d.source,seconds(d.frames),d.frames+' kare',d.fps.toFixed(2)+' fps',d.model,d.imgsz,
- d.ball_model && ('Top '+d.ball_model+' / '+d.ball_imgsz+(d.ball_tiles?' + 4K parçalar':''))].filter(Boolean).join('  ·  ');
+ d.ball_model && ('Top '+d.ball_model+' / '+d.ball_imgsz+(d.local_recovery?' + yerel arama':d.ball_tiles?' + bölgesel tarama':''))].filter(Boolean).join('  ·  ');
 const missing=d.frames-d.ball_detected-d.ball_interpolated;
-for(const [name,n,color] of [['Tespit',d.ball_detected,'#15171a'],['Ara tahmin',d.ball_interpolated,'#f0b400'],['Bulunamadı',missing,'#c9ccc6']]){
+for(const [name,n,color] of [['Tespit',d.ball_detected,'#15171a'],['Tahmin',d.ball_interpolated,'#f0b400'],['Bulunamadı',missing,'#c9ccc6']]){
  const item=make('div',name,$('metrics'));make('strong',ratio(n),item);make('small',seconds(n),item);
  const b=make('span','',$('bar'));b.style.width=(n*100/d.frames)+'%';b.style.background=color;
  swatch(item,0);item.querySelector('.sw').style.background=color;

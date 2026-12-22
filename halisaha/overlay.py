@@ -1,6 +1,7 @@
 """1920x1080 single-camera layout. Draw in BGR and keep the camera image intact."""
 from collections import Counter, deque
 from functools import lru_cache
+from math import hypot
 from pathlib import Path
 
 import cv2
@@ -91,10 +92,10 @@ def screen(xy):
     return (x + round(w*xy[0]), y + round(h*xy[1]))
 
 
-def draw_ball(cam, source, trail, color):
+def draw_ball(cam, source, trail, color, *, radius=BALL_RADIUS):
     """Keep the ball itself visible through the trail and nearby player badges."""
     x, y = trail[-1]
-    r = BALL_RADIUS
+    r = radius
     if len(trail) > 2:
         cv2.polylines(cam, [np.int32(trail)[:-1]], False, color, 2, AA)
     # Restore only the circle's interior from the unmarked camera image.
@@ -188,8 +189,9 @@ class Broadcast:
             cv2.line(b,(28,988),(1468,988),EDGE,4)
             cv2.line(b,(28,988),(28+min(1440,round((n+1)/self.count*1440)),988),INK,4)
         dots, labels = [], []
-        if scene.ball:
-            labels.append(tuple(np.asarray(scene.ball.xy)*self.scale))
+        marker = scene.ball.xy if scene.ball else scene.outside
+        if marker is not None:
+            labels.append(tuple(np.asarray(marker)*self.scale))
         self.trail = {i:p for i,p in self.trail.items() if i in positions}
         self.offsets = {i:p for i,p in self.offsets.items() if i in scene.players}
         for i in sorted(scene.players):
@@ -239,12 +241,19 @@ class Broadcast:
         if scene.ball:
             bx,by = (np.asarray(scene.ball.xy)*self.scale).round().astype(int)
             c = GOLD if not scene.ball.inferred else DIM
+            if self.ball_path and hypot(bx-self.ball_path[-1][0],by-self.ball_path[-1][1]) > w*(.009+.76/self.fps):
+                self.ball_path.clear()
             self.ball_path.append((bx, by))
             draw_ball(cam, image, self.ball_path, c)
             if location is not None:
                 cv2.circle(b,screen(location),8,INK,-1,AA)
                 cv2.circle(b,screen(location),5,c,-1,AA)
             state = "Top tahmini" if scene.ball.inferred else "Top tespit edildi"
+        elif scene.outside is not None:
+            self.ball_path.clear()
+            state, c = "Saha dışı top adayı", (180, 145, 12)
+            xy = tuple((np.asarray(scene.outside)*self.scale).round().astype(int))
+            draw_ball(cam, image, [xy], c)
         else:
             self.ball_path.clear()
             state, c = "Top bulunamadı", COLORS[0]

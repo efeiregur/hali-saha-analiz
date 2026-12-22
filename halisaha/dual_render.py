@@ -7,7 +7,7 @@ import numpy as np
 
 from .dual import DT, analyse, closest
 from .dual_source import OUTPUT, START, END, FPS, read_image
-from .overlay import text, AA, WHITE, INK, DIM, BG, EDGE
+from .overlay import draw_ball, text, AA, WHITE, INK, DIM, BG, EDGE
 from .video import VideoWriter
 
 RED, BLUE = (55,56,196), (180,90,18)
@@ -160,7 +160,8 @@ def draw(base,pts,lag,t,row,field,source,ball,start,end,output):
         idx = closest(pts[c],t+c*lag)
         frame = read_image(c+1,idx,output/'cache')
         camera = im[y:y+468,26:858]
-        camera[:] = cv2.resize(frame,(832,468),interpolation=cv2.INTER_LINEAR)
+        clean = cv2.resize(frame,(832,468),interpolation=cv2.INTER_LINEAR)
+        camera[:] = clean
         cv2.rectangle(camera,(0,0),(139,34),INK,-1)
         text(camera,f'KAMERA  {c+1}',13,17,18,WHITE,True)
         for slot,pos in enumerate(source[c]):
@@ -168,8 +169,7 @@ def draw(base,pts,lag,t,row,field,source,ball,start,end,output):
                 continue
             x,b = np.rint(pos*.65).astype(int)
             if slot==14:
-                cv2.circle(camera,(x,b),13,INK,5,AA)
-                cv2.circle(camera,(x,b),13,GOLD,3,AA)
+                draw_ball(camera,clean,[(x,b)],GOLD,radius=9)
             else:
                 b = min(b+11,457)
                 cv2.circle(camera,(x,b),10,WHITE,-1,AA)

@@ -12,7 +12,7 @@ from halisaha.teams import TeamAssigner
 from halisaha.tracking import Ball, Identity, Tracker
 from unittest.mock import patch
 from pathlib import Path
-from halisaha.ball4k import detect_4k
+from halisaha.ball_tiles import detect_tiles
 
 
 class FakeModel:
@@ -66,6 +66,25 @@ class DualTests(unittest.TestCase):
         with patch("halisaha.pitch.PRESETS") as presets:
             presets.read_text.return_value = '{"full_match_cam1":{"bib":"yellow"}}'
             self.assertEqual(load_profile("full_match_cam1.mp4")["bib"],"yellow")
+
+    def test_ekspres_clips_keep_camera_two(self):
+        camera2 = load_profile("full_match_cam2.mp4")
+        for name in ("ekspres hali saha video 1.mp4", "ekspres hali saha video 2.mp4",
+                     "Ekspres Halı Saha Video 1.MP4", "full_match_cam2_41m20s-41m40s.mp4",
+                     "full_match_cam2_41m40s-42m20s.mp4"):
+            with self.subTest(name=name):
+                self.assertEqual(load_profile(name), camera2)
+        self.assertEqual(load_profile("full_match_cam1_41m20s-41m40s.mp4"),
+                         load_profile("full_match_cam1.mp4"))
+        self.assertIsNone(load_profile("ekspres hali saha video 12.mp4"))
+        self.assertIsNone(load_profile("full_match_cam2_cropped.mp4"))
+
+    def test_clip_calibration_does_not_cross_cameras(self):
+        with patch("halisaha.pitch.PRESETS") as presets:
+            presets.read_text.return_value = '{"full_match_cam1_41m20s-41m40s":{"bib":"yellow"}}'
+            self.assertEqual(load_profile("full_match_cam1_41m20s-41m40s.mp4")["bib"], "yellow")
+            self.assertEqual(load_profile("full_match_cam2_41m20s-41m40s.mp4"),
+                             load_profile("full_match_cam2.mp4"))
 
     def test_single_camera_rejects_spare_before_tracking(self):
         for scale in (1,3):
@@ -194,9 +213,9 @@ class DualTests(unittest.TestCase):
                 self.assertEqual(rows[rows[:,5]==0,0].tolist(),[expected])
                 self.assertEqual((rows[:,5]==1).sum(),1)
 
-    def test_4k_far_strip(self):
+    def test_far_strip(self):
         model = FakeModel()
-        out = detect_4k(model, np.zeros((2160,3840,3),np.uint8))
+        out = detect_tiles(model, np.zeros((2160,3840,3),np.uint8))
         self.assertEqual(model.calls[0],(720,1280))
         self.assertEqual(len(model.calls),5)
         balls = out[out[:,5]==0]
@@ -204,7 +223,7 @@ class DualTests(unittest.TestCase):
         np.testing.assert_allclose(sorted(balls[:,0]),[100,300,1180,2260,2660])
         self.assertEqual(int((out[:,5]==1).sum()),1)
         with self.assertRaises(ValueError):
-            detect_4k(model, np.zeros((720,1280,3),np.uint8))
+            detect_tiles(model, np.zeros((720,1280,3),np.uint8))
 
 
 if __name__ == '__main__':

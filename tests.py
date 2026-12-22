@@ -93,6 +93,49 @@ class GeometryTests(unittest.TestCase):
 
 
 class TrackingTests(unittest.TestCase):
+    def test_recover_ball_after_weak_distant_lock(self):
+        tracker = Tracker(25,3840,ball_start=.20)
+        shoe = Ball((626,772),.25)
+        goal = Ball((3281,1859),.73)
+        tracker.push(0,[],[shoe])
+        tracker.push(1,[],[shoe,goal])
+        tracker.push(2,[],[shoe])
+        self.assertIs(tracker.pending[1].ball,shoe)
+        tracker.push(3,[],[shoe,goal])
+        next_ball = Ball((3270,1864),.75)
+        tracker.push(4,[],[shoe,next_ball])
+        self.assertIs(tracker.pending[-2].ball,goal)
+        self.assertIs(tracker.pending[-1].ball,next_ball)
+        distant = Ball((626,772),.99)
+        for i in (5,6):
+            tracker.push(i,[],[next_ball,distant])
+            self.assertIs(tracker.pending[-1].ball,next_ball)
+
+    def test_near_line_display_and_reentry(self):
+        frame = np.zeros((100,200,3),np.uint8)
+        pitch = ViewTransformer(PROFILE,(200,100))
+        t = Tracker(25,200,pitch=pitch,ball_start=.20)
+        for i,x in enumerate([195,195,195,194,193,187]):
+            outside = []
+            _,balls = extract(frame,[[x-2,45,x+2,49,.82,0]],{0:"ball"},pitch,None,outside=outside)
+            if i == 4:
+                balls.append(Ball((30,40),.25))
+            t.push(i,[],balls,outside=outside)
+        self.assertIsNone(t.pending[2].outside)
+        self.assertIsNone(t.pending[4].ball)
+        self.assertEqual(t.pending[4].outside,(193,47))
+        self.assertEqual(t.pending[5].ball.xy,(187,47))
+        self.assertIsNone(t.pending[5].outside)
+        log = MatchLog(io.StringIO())
+        log.record(t.pending[4])
+        scene = next(log.scenes())
+        self.assertEqual(scene.outside,(193,47))
+        p = Possession(25)
+        p.owner = {"key":1,"team":1}
+        p.last_touch = 3
+        self.assertEqual(p.update(scene),(None,0))
+        self.assertEqual(p.events,[])
+
     def test_filter_spare_ball_and_class_mapping(self):
         frame=np.zeros((100,200,3),np.uint8)
         pitch=ViewTransformer(PROFILE,(200,100))

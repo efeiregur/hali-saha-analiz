@@ -13,6 +13,8 @@ os.environ.setdefault("YOLO_AUTOINSTALL", "false")
 import cv2
 
 from halisaha.stats import Analytics
+from halisaha.ball_recovery import LocalBall
+from halisaha.camera_profiles import camera_number
 from halisaha.overlay import Broadcast
 from halisaha.teams import BIBS, TeamAssigner
 from halisaha.detection import Detector, extract
@@ -122,6 +124,8 @@ def run(args, detector_factory=Detector, progress=None, cancelled=None, custom_p
         detector = detector_factory(args.model,args.imgsz,args.device,**options)
         teams = TeamAssigner(bib)
         tracker = Tracker(fps,size[0],pitch=pitch, ball_start=.20 if args.ball_model else .14)
+        recovery = (LocalBall(fps,size[0]) if args.ball_model and pitch.enabled and
+                    size == (3840,2160) and camera_number(video.stem) else None)
         display = Broadcast(size,fps,count,profile,bib,start)
         target.parent.mkdir(parents=True,exist_ok=True)
         temp = Path(mkdtemp(prefix=".pitchvision-",dir=target.parent))
@@ -156,11 +160,16 @@ def run(args, detector_factory=Detector, progress=None, cancelled=None, custom_p
                         if frame.shape != first.shape:
                             raise ValueError("Video ortasında çözünürlük değişti.")
                         boxes = detector(frame)
-                        people, balls = extract(frame,boxes,detector.names,pitch,teams)
+                        outside = []
+                        people, balls = extract(frame,boxes,detector.names,pitch,teams,outside=outside)
                         if roster:
                             roster.record(frame, people)
                             people = []  # The online tracker handles only the ball in roster mode.
-                        ready = tracker.push(n,people,balls)
+                        if recovery is not None:
+                            balls = recovery.candidates(frame,n,tracker,balls,outside,getattr(detector,"rescan",None))
+                        ready = tracker.push(n,people,balls,outside=outside)
+                        if recovery is not None:
+                            recovery.observe(frame,n,tracker.pending[-1].ball)
                         if ready is not None:
                             match.record(ready)
                         n += 1
@@ -200,10 +209,10 @@ def run(args, detector_factory=Detector, progress=None, cancelled=None, custom_p
                                 progress(scene.index+1, n, "render")
                     if stats.total != n:
                         raise ValueError("Çizilen kare sayısı kaynakla uyuşmuyor.")
-                stats.save(dict(start_frame=start, source_size=size, bib=bib, model=args.model.name,
+                stats.save(dict(start_frame=start, bib=bib, model=args.model.name,
                                 ball_model=args.ball_model.name if args.ball_model else None,
                                 ball_imgsz=1280 if args.ball_model else None,
-                                ball_tiles=bool(args.ball_model and size == (3840,2160)),
+                                local_recovery=recovery is not None, ball_tiles=bool(args.ball_model and size == (3840,2160)),
                                 imgsz=args.imgsz, calibration=profile, stabilized=True, roster=bool(roster)))
             finally:
                 stats.close()

@@ -12,7 +12,7 @@ import cv2
 from halisaha.catalog import catalog, ROOT as OUTPUT
 from main import INPUT, ROOT, parser, run
 from halisaha.teams import BIBS
-from halisaha.pitch import PRESETS, ViewTransformer, custom_profile, load_profile
+from halisaha.pitch import PRESETS, ViewTransformer, custom_profile, load_profile, profile_key
 
 
 MODELS = {
@@ -35,7 +35,7 @@ def available_models():
 
 class App:
     def __init__(self):
-        self.files = sorted(INPUT.glob("*.mp4"),key=lambda f:(not f.stem.endswith("23911040"), f.name))
+        self.files = sorted(INPUT.glob("*.mp4"),key=lambda f:(f.stem != "Sunum", f.name))
         self.token = "/" + secrets.token_hex(16) + "/"
         self.stop = Event()
         self.lock = Lock()
@@ -93,12 +93,12 @@ class App:
                 if body.get("save"):
                     self.save(index, profile)
             self.stop.clear()
-            self.state={"phase":"running","n":0,"limit":0}
+            self.state={"phase":"running","n":0,"limit":0,"seconds":args.seconds}
             Thread(target=self.analyze,args=(args,profile),daemon=False).start()
 
     def custom(self, index, body):
         h,w = self.read_frame(index).shape[:2]
-        code = self.files[index].stem.split("-")[-1]
+        code = profile_key(self.files[index])
         profile = custom_profile(body["roi"], body["anchors"], (w,h), f"Özel kamera · {code}"[:32])
         if body.get("bib") and body["bib"] != "none":
             profile["bib"] = body["bib"]
@@ -111,7 +111,7 @@ class App:
 
     def save(self, index, profile):
         """Remember a manual calibration for this clip code in cameras.json."""
-        code = self.files[index].stem.split("-")[-1]
+        code = profile_key(self.files[index])
         profiles = json.loads(PRESETS.read_text(encoding="utf-8-sig"))
         profiles[code] = {k: v for k, v in profile.items() if k != "residual"}
         temp = PRESETS.with_suffix(".tmp")
@@ -120,7 +120,7 @@ class App:
 
     def analyze(self, args, profile):
         def progress(n,limit,stage="detect"):
-            self.state={"phase":"running","n":n,"limit":limit,"stage":stage}
+            self.state={"phase":"running","n":n,"limit":limit,"stage":stage,"seconds":args.seconds}
         try:
             folder=run(args,progress=progress,cancelled=self.stop,custom_profile=profile)
             self.completed(folder)

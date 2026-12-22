@@ -109,6 +109,8 @@ class Possession:
     def update(self, scene):
         """Return the key of the player in possession (or None) for this frame."""
         n = scene.index
+        if scene.outside is not None:
+            self.owner = self.last_touch = None
         key = PlayerBallAssigner.candidate(scene)
         if key is None or key != self.candidate:
             self.candidate, self.streak = key, 0

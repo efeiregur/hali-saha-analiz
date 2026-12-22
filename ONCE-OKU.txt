@@ -1,0 +1,56 @@
+Mac sunum paketi için kullanım kılavuzu
+GitHub üzerinden kurulumda önce README.md dosyasındaki adımları uygula.
+Örnek videolar, modeller ve hazır analizler ayrıca paylaşılır.
+
+PITCHVISION    /    SUNUM    /    MAC • APPLE SILICON
+
+1. Hazır gösterim
+   ZIP'i tamamen aç. Klasörün içindeki DEMO.html dosyasını Safari veya
+   Chrome'da aç. Python ve internet gerekmez. “Maç raporunu aç” ile
+   oyuncu listesini ve ısı haritasını göster. Sağdan çift kamera veya
+   yakın kalede top takibi örneğine geç. Videolar önceden işlenmiştir.
+   Tarayıcı videoyu açmazsa output_videos içindeki ilgili klasörde
+   analiz.mp4 dosyasını QuickTime ile oynat.
+
+2. Canlı analiz için bugün bir kez kur
+   Klasörü Mac'in kendi diskinde tut. Kurulumu internet varken yap.
+   Baslat.command dosyasını çalıştır. Terminal'den açmak için
+   aşağıdaki komutun sonuna bir boşluk koyup Baslat.command dosyasını
+   Terminal'e sürükle ve Enter'a bas.
+
+   bash
+
+   Klasör İndirilenler'de, adı da PitchVision-Mac ise tek komut yeterli.
+
+   bash "$HOME/Downloads/PitchVision-Mac/Baslat.command"
+
+   Apple Silicon için Python 3.11, 3.12 veya 3.13 gerekir. Başlatıcı
+   bulamazsa Python 3.13 sayfasını açar. “Download macOS installer”
+   seçeneğiyle kur, sonra başlatıcıyı tekrar çalıştır.
+   https://www.python.org/downloads/release/python-31317/
+
+   Paket kurulurken SSL sertifika hatası alırsan python.org kurulumu
+   için Uygulamalar > Python 3.13 > Install Certificates.command dosyasını
+   çalıştırıp tekrar dene. Başlatıcı .venv-mac ortamını klasör içinde
+   kurar. İlk açılışta model ve video kontrolü yapar. Sonraki açılışta
+   kurulum adımını atlar. Kurduktan sonra klasörün yerini değiştirme.
+
+3. Sunum akışı
+   Panel tarayıcıda açıldığında Terminal penceresini açık bırak.
+   Açılmazsa Terminal'deki 127.0.0.1 adresini aynı Mac'te tarayıcıya yapıştır.
+   Sunum.mp4, V4 oyuncu + Ball V2, Otomatik ve İlk 1 saniye ile
+   Analizi başlat'a tıkla. İlk 1 saniye işlenecek video uzunluğudur.
+   İşlem süresi bilgisayara göre değişir. Klip 3 saniyedir. İstersen
+   Tüm klip'i seç. Kayıt Saha 2 maçının 11,7–14,7 saniye aralığındandır.
+   Oyuncu numaraları yazılımın bu kesite atadığı sanal numaralardır.
+
+   Yeni sonuçları Maç raporları üzerinden aç. Ekspres 1 ve 2 aynı
+   kamera profilini kullanır. Tam analiz sunumda zaman alabilir.
+   Paneli kapatmak için Terminal'de Ctrl+C kullan.
+
+4. Kapsam
+   Kod, model ağırlıkları, kısa MP4 girdileri, kamera profilleri ve örnek
+   analizler yereldir. Windows ortamı ve eğitim arşivi dahil değildir.
+   İki tam maçın kaynak kayıtları pakette yoktur. Çift kamera bölümü
+   hazır bir dakikalık gösterimdir. Yeniden hesaplamak için orijinal
+   full_match_cam1.mp4 ve full_match_cam2.mp4 gerekir.

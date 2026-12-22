@@ -1,6 +1,20 @@
-"""Calibration shared by the two fixed 4K recordings and the paired analysis."""
+"""Calibration shared by the two fixed recordings and the paired analysis."""
 
-CAMERAS = {"full_match_cam1": 1, "full_match_cam2": 2}
+import re
+
+CAMERAS = {
+    "full_match_cam1": 1,
+    "full_match_cam2": 2,
+    # Both clips were cut from camera 2. The final digit is the clip number.
+    "ekspres hali saha video 1": 2,
+    "ekspres hali saha video 2": 2,
+}
+
+
+def camera_number(stem):
+    name = stem.lower().replace("ı", "i")
+    clip = re.fullmatch(r"(full_match_cam[12])_\d+m[0-5]\ds-\d+m[0-5]\ds", name)
+    return CAMERAS.get(clip[1] if clip else name)
 
 # Corners, halfway line, posts, penalty boxes on the 1280x720 preview.
 MARKS = [(0,0),(1,0),(1,1),(0,.5),(1,.5),(.4,0),(.6,0),(.4,1),
@@ -25,7 +39,7 @@ OUTLINES = {
 def camera_profile(cam):
     # Keep the same tactical coordinates when switching viewing angle.
     targets = MARKS if cam == 1 else [(1-u, 1-v) for u, v in MARKS]
-    return dict(name=f"4K · Kamera {cam}", size=[1280,720], bib="red",
+    return dict(name=f"Kamera {cam}", size=[1280,720], bib="red",
                 cy=352 if cam == 1 else 368, radial=.336,
                 roi=[list(p) for p in OUTLINES[cam]],
                 anchors=[[*xy, *uv] for xy, uv in zip(PIXELS[cam], targets)])

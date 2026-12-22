@@ -29,3 +29,6 @@ models/*
 *.env
 
 cameras.tmp
+
+.venv-mac/
+.DS_Store

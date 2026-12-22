@@ -109,6 +109,7 @@ class Scene:
     index: int
     players: dict
     ball: Ball | None
+    outside: tuple | None = None
 
 
 def duplicate(a, b):
@@ -134,6 +135,8 @@ class Tracker:
         self.ball = None
         self.ball_index = -1000
         self.ball_speed = np.zeros(2)
+        self.challenger = None
+        self.edge = deque(maxlen=self.lookahead)
 
     def match(self, n, identities, detections):
         if not identities or not detections:
@@ -212,6 +215,7 @@ class Tracker:
         return current
 
     def select_ball(self, n, balls):
+        previous, self.challenger = self.challenger, None
         if not balls:
             return None
         gap = n-self.ball_index
@@ -225,6 +229,28 @@ class Tracker:
             predicted = start+self.ball_speed*gap
             gate = self.width * (.009 + .76*gap/self.fps)
             nearby = [b for b in balls if np.linalg.norm(b.xy-start) < gate]
+            if gap > 1:
+                # A weak new spot must agree with velocity before we fill a gap.
+                uncertainty = self.width*(.008+.29*gap/self.fps)
+                nearby = [b for b in nearby if b.score >= .32 or
+                          np.linalg.norm(np.subtract(b.xy,predicted)) < uncertainty]
+            # A chain of weak shoe detections can otherwise renew the gate forever.
+            # Require two adjacent, mutually consistent observations before switching.
+            candidate = max(balls, key=lambda b:b.score)
+            local = max((b.score for b in nearby), default=0.)
+            if (local < .50 and candidate.score >= .50 and candidate.score >= local + .20 and
+                    np.linalg.norm(candidate.xy-start) >= gate):
+                self.challenger = (n, candidate)
+                if (previous and previous[0] == n-1 and
+                        np.linalg.norm(np.subtract(previous[1].xy, candidate.xy)) <
+                        self.width * (.009 + .76/self.fps)):
+                    if self.pending and self.pending[-1].index == n-1:
+                        self.pending[-1].ball = previous[1]
+                        self.pending[-1].outside = None
+                    self.ball_speed = np.subtract(candidate.xy, previous[1].xy)
+                    self.ball, self.ball_index = candidate, n
+                    self.challenger = None
+                    return candidate
             if not nearby:
                 return None
             best = max(nearby, key=lambda b:b.score-.6*np.linalg.norm(predicted-b.xy)/gate)
@@ -238,8 +264,33 @@ class Tracker:
         self.ball, self.ball_index = best, n
         return best
 
-    def push(self, n, detections, balls):
-        self.pending.append(Scene(n, self.players(n, detections), self.select_ball(n, balls)))
+    def moving_outside(self, n, outside):
+        """Show only a short, moving sequence near the line, never a parked spare."""
+        if not outside:
+            self.edge.clear()
+            return None
+        b = max(outside, key=lambda b:b.score)
+        if self.edge:
+            last, prev = self.edge[-1]
+            if last != n-1 or np.linalg.norm(np.subtract(prev.xy,b.xy)) > self.width*.65/self.fps:
+                self.edge.clear()
+        self.edge.append((n,b))
+        if (len(self.edge) >= 3 and max(x.score for _,x in self.edge) >= .55 and
+                np.linalg.norm(np.subtract(b.xy,self.edge[0][1].xy)) > self.width*.003):
+            return b.xy
+        return None
+
+    def push(self, n, detections, balls, *, outside=()):
+        edge = self.moving_outside(n, outside)
+        if edge is not None and not any(b.score >= .50 for b in balls) and (
+                self.ball is None or n-self.ball_index > self.lookahead):
+            # Do not start a weak, unrelated track while the ball is crossing the line.
+            balls = []
+        ball = self.select_ball(n, balls)
+        if edge is not None and ball is None:
+            # No interpolation of the in-play trajectory across an exit.
+            self.ball = self.challenger = None
+        self.pending.append(Scene(n, self.players(n, detections), ball, edge if ball is None else None))
         if len(self.pending)>self.lookahead:
             return self.pop()
         return None

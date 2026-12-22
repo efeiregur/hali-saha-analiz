@@ -8,7 +8,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
 
-from .camera4k import PIXELS, camera_profile
+from .camera_profiles import PIXELS, camera_profile
 from .pitch import ViewTransformer
 from .dual_source import CACHE, START, END, FPS, STEP, read_image
 
@@ -284,4 +284,3 @@ def analyse(start=START, end=END, cache=CACHE):
     streams.append([pair(u,v,gate=.035) for u,v in zip(*streams)])
     balls = [ball_track(s) for s in streams]
     return (t1,t2),times,lag,costs,left,right,joint,anchor,tracks,balls
-

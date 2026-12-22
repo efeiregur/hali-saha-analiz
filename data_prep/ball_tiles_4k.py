@@ -1,9 +1,9 @@
-"""4K çift kamera maçından top etiketleme parçaları üret (Roboflow için ön etiketli).
+"""Çift kamera maçından top etiketleme parçaları üret (Roboflow için ön etiketli).
 
 Küçültülmüş 1280 karede uzak top 3-7 piksele iner ve model onu göremez. Bu betik
-3840x2160 karelerden 1280x1280 parçaları doğal çözünürlükte keser. Böylece top
+kaynak karelerden 1280x1280 parçaları doğal çözünürlükte keser. Böylece top
 10-20 piksel kalır ve eğitimdeki görünüş, parçalı (tiled) çıkarımla aynı olur.
-Ön etiketler halisaha.ball4k.detect_4k ile bulunur (tam kare + uzak şerit parçaları).
+Ön etiketler halisaha.ball_tiles.detect_tiles ile bulunur (tam kare + uzak şerit parçaları).
 
 İki açının asıl faydası: bir kamera topu net görüp öteki kaçırdığında topun
 saha konumu öteki kameraya izdüşürülür ve o bölge "kaçırılan" parça olarak
@@ -32,12 +32,11 @@ from pathlib import Path
 import av
 import cv2
 import numpy as np
-from ultralytics import YOLO
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from halisaha.ball4k import detect_4k
+from halisaha.ball_tiles import detect_tiles
 
 ROOT = Path(__file__).resolve().parents[1]
 T = 1280
@@ -46,7 +45,7 @@ NAMES = ['ball']
 
 
 def detect(model, img, ball_id, player_id, vt, cam, history, moment):
-    d = detect_4k(model, img, ball_id)
+    d = detect_tiles(model, img, ball_id)
     balls = d[d[:, 5] == ball_id]
     balls = balls[np.argsort(-balls[:, 4])]
     # Topa benzemeyen uzun kutuları ele (çizgi parçası, ayakkabı).
@@ -75,7 +74,7 @@ def views():
 
 
 def ground(box):
-    return ((box[0]+box[2])/2/3, box[3]/3)   # 4K -> dual.py referansı (1280x720)
+    return ((box[0]+box[2])/2/3, box[3]/3)   # Kaynak -> dual.py referansı (1280x720)
 
 
 def crop_origin(cx, cy, rng):
@@ -122,6 +121,7 @@ def main():
     rng = random.Random(int(args.start) + 42)
     (out / 'images').mkdir(parents=True, exist_ok=True)
     (out / 'labels').mkdir(parents=True, exist_ok=True)
+    from ultralytics import YOLO
     model = YOLO(str(ROOT / args.model))
     ids = {v.lower(): k for k, v in model.names.items()}
     ball_id, player_id = ids['ball'], ids['player']
